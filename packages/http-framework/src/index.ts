@@ -1,3 +1,5 @@
+import type { LoaderPieceContext as LoaderContext } from '@sapphire/pieces';
+
 export {
 	AliasPiece,
 	AliasStore,
@@ -10,11 +12,16 @@ export {
 	getRootData,
 	type AliasPieceOptions,
 	type LoaderPieceContext,
-	type PieceContext,
 	type PieceOptions,
 	type StoreOptions,
 	type StoreRegistryEntries
 } from '@sapphire/pieces';
+
+/**
+ * @deprecated Use {@link LoaderPieceContext}. `@sapphire/pieces` 5 removed this alias.
+ */
+export type PieceContext = LoaderContext;
+
 export * from './lib/Client.js';
 export * from './lib/ClientEvents.js';
 export * from './lib/api/HttpCodes.js';

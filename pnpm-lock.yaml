@@ -167,6 +167,7 @@ overrides:
   ansi-regex: ^6.4.0
   esbuild: ^0.28.2
   minimist: 1.2.8
+  '@sapphire/pieces': ^5.0.1
 
 importers:
 
@@ -3037,10 +3038,6 @@ packages:
   '@sapphire/fetch@3.0.5':
     resolution: {integrity: sha512-YfH5iFFL+n21dEWfdNpSlN1Q4RH+84I9ZFLxtdlbqyWljkh1IwMU6UmHjnroiRJx9TwdFSQ0krHm4v0fV/VqiA==}
     engines: {node: '>=v18'}
-
-  '@sapphire/pieces@4.4.1':
-    resolution: {integrity: sha512-2v49P++RzHGb23bdjSa9u7flkdvhrq94IUO9PneY538TILN5QiMxfaXVK+pDR2YR7jpQYBy9APwtFDes2Svykg==}
-    engines: {node: '>=v14.0.0', npm: '>=7.0.0'}
 
   '@sapphire/pieces@5.0.1':
     resolution: {integrity: sha512-1trHwNMjWcWk156SLhsNAzmQMCXd+K+TWMAlt8tlvWxgklMCESW4AiCJ1ytQzFsIUdUUYaEmsXp678DBJrDQAw==}
@@ -7039,44 +7036,31 @@ snapshots:
       '@tybys/wasm-util': 0.10.4
     optional: true
 
-  '@ngrok/ngrok-android-arm64@1.7.0':
-    optional: true
+  '@ngrok/ngrok-android-arm64@1.7.0': {}
 
-  '@ngrok/ngrok-darwin-arm64@1.7.0':
-    optional: true
+  '@ngrok/ngrok-darwin-arm64@1.7.0': {}
 
-  '@ngrok/ngrok-darwin-universal@1.7.0':
-    optional: true
+  '@ngrok/ngrok-darwin-universal@1.7.0': {}
 
-  '@ngrok/ngrok-darwin-x64@1.7.0':
-    optional: true
+  '@ngrok/ngrok-darwin-x64@1.7.0': {}
 
-  '@ngrok/ngrok-freebsd-x64@1.7.0':
-    optional: true
+  '@ngrok/ngrok-freebsd-x64@1.7.0': {}
 
-  '@ngrok/ngrok-linux-arm-gnueabihf@1.7.0':
-    optional: true
+  '@ngrok/ngrok-linux-arm-gnueabihf@1.7.0': {}
 
-  '@ngrok/ngrok-linux-arm64-gnu@1.7.0':
-    optional: true
+  '@ngrok/ngrok-linux-arm64-gnu@1.7.0': {}
 
-  '@ngrok/ngrok-linux-arm64-musl@1.7.0':
-    optional: true
+  '@ngrok/ngrok-linux-arm64-musl@1.7.0': {}
 
-  '@ngrok/ngrok-linux-x64-gnu@1.7.0':
-    optional: true
+  '@ngrok/ngrok-linux-x64-gnu@1.7.0': {}
 
-  '@ngrok/ngrok-linux-x64-musl@1.7.0':
-    optional: true
+  '@ngrok/ngrok-linux-x64-musl@1.7.0': {}
 
-  '@ngrok/ngrok-win32-arm64-msvc@1.7.0':
-    optional: true
+  '@ngrok/ngrok-win32-arm64-msvc@1.7.0': {}
 
-  '@ngrok/ngrok-win32-ia32-msvc@1.7.0':
-    optional: true
+  '@ngrok/ngrok-win32-ia32-msvc@1.7.0': {}
 
-  '@ngrok/ngrok-win32-x64-msvc@1.7.0':
-    optional: true
+  '@ngrok/ngrok-win32-x64-msvc@1.7.0': {}
 
   '@ngrok/ngrok@1.7.0':
     optionalDependencies:
@@ -7518,12 +7502,6 @@ snapshots:
   '@sapphire/async-queue@1.5.5': {}
 
   '@sapphire/fetch@3.0.5': {}
-
-  '@sapphire/pieces@4.4.1':
-    dependencies:
-      '@discordjs/collection': 2.1.1
-      '@sapphire/utilities': 3.18.3
-      tslib: 2.8.1
 
   '@sapphire/pieces@5.0.1':
     dependencies:
@@ -8053,7 +8031,7 @@ snapshots:
       '@discordjs/rest': 2.6.3
       '@discordjs/structures': 1.0.0-pr-11602.1789066132-275cd4b42
       '@discordjs/ws': 2.0.4
-      '@sapphire/pieces': 4.4.1
+      '@sapphire/pieces': 5.0.1
       '@wolfstar/http-framework': link:packages/http-framework
       '@wolfstar/plugin-cache': 0.7.0
       discord-api-types: 0.38.56
@@ -8065,7 +8043,7 @@ snapshots:
   '@wolfstar/plugin-i18next@2.0.3(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(typescript@5.8.3)':
     dependencies:
       '@discordjs/collection': 2.1.1
-      '@sapphire/pieces': 4.4.1
+      '@sapphire/pieces': 5.0.1
       '@sapphire/result': 2.8.0
       '@sapphire/utilities': 3.18.3
       '@wolfstar/http-framework': link:packages/http-framework
@@ -8081,7 +8059,7 @@ snapshots:
   '@wolfstar/plugin-i18next@2.0.3(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(typescript@7.0.2)':
     dependencies:
       '@discordjs/collection': 2.1.1
-      '@sapphire/pieces': 4.4.1
+      '@sapphire/pieces': 5.0.1
       '@sapphire/result': 2.8.0
       '@sapphire/utilities': 3.18.3
       '@wolfstar/http-framework': link:packages/http-framework
@@ -8097,7 +8075,7 @@ snapshots:
   '@wolfstar/plugin-i18next@3.0.0(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@7.0.2)':
     dependencies:
       '@discordjs/collection': 2.1.1
-      '@sapphire/pieces': 4.4.1
+      '@sapphire/pieces': 5.0.1
       '@sapphire/result': 2.8.0
       '@sapphire/utilities': 3.18.3
       '@wolfstar/http-framework': link:packages/http-framework
