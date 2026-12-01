@@ -88,7 +88,7 @@ If a gate fails for a reason that predates your change (check with `git stash` o
 Use the `/create-pull-request` skill if available, otherwise `gh pr create`. Either way:
 
 - **Title:** Conventional Commits, lowercase subject. Scope: in `stars-components` the package directory name (`feat(cli): ...`); in `plugins` the package name (`feat(plugin-gateway): ...`). Use no scope for broad changes.
-- **Body:** fill every section of `.github/PULL_REQUEST_TEMPLATE.md` (Linked issue, Context, Description, Key changes, Type of Change, Pre-flight Checklist) and pass it with `--body-file`. Tick only what is true. Write it in plain words about what changed and why; do not paste generated text.
+- **Body:** fill every section of `.github/PULL_REQUEST_TEMPLATE.md` (Linked issue, Context, Description, Key changes, Testing instructions, Type of Change, Pre-flight Checklist; `N/A` under Testing instructions when nothing needs checking by hand) and pass it with `--body-file`. Tick only what is true. Write it in plain words about what changed and why; do not paste generated text.
     - Linked issue: `Resolves #<n>` (or `Refs #<n>`, see step 5).
     - Mention in Description where you departed from the Pullfrog plan and why, in one or two lines. Reviewers who read the plan will otherwise wonder.
     - Add a Verification line with the gate results you actually saw.
