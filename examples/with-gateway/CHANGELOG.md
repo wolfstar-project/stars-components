@@ -1,5 +1,13 @@
 # with-gateway
 
+## 0.0.18
+
+### Patch Changes
+
+- Updated dependencies [[`3e33ed8`](https://github.com/wolfstar-project/stars-components/commit/3e33ed883188a62d6b4aee964f7172a8eebd854a), [`4378c5b`](https://github.com/wolfstar-project/stars-components/commit/4378c5bcfc3b6d94e32df0c44c35936b067b2921)]:
+    - @wolfstar/env-utilities@3.0.0
+    - @wolfstar/http-framework@7.0.0
+
 ## 0.0.17
 
 ### Patch Changes

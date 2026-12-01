@@ -1,6 +1,6 @@
 {
 	"name": "@wolfstar/http-framework-test-utils",
-	"version": "4.0.5",
+	"version": "5.0.0",
 	"description": "Test utilities for @wolfstar/http-framework",
 	"keywords": [
 		"discord",
