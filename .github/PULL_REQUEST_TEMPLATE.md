@@ -17,6 +17,11 @@
 
 <!-- If applicable, include a before/after table or summary of what changed -->
 
+### 🧪 Testing instructions
+
+<!-- Numbered steps a reviewer can follow by hand when CI cannot show the change: setup, action, expected result.
+     Put commands and URLs on their own line. Do not list lint, typecheck or the test suite. Write "N/A" when nothing applies. -->
+
 ### Type of Change
 
 - [ ] New feature (non-breaking change which adds functionality)
