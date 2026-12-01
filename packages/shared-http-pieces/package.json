@@ -68,7 +68,7 @@
 	"dependencies": {
 		"@discordjs/builders": "^1.14.1",
 		"@discordjs/collection": "^2.1.1",
-		"@sapphire/pieces": "^4.4.1",
+		"@sapphire/pieces": "^5.0.1",
 		"@sentry/node": "^11.5.0",
 		"@wolfstar/env-utilities": "workspace:^",
 		"@wolfstar/http-framework": "workspace:^",
