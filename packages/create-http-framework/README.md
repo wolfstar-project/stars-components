@@ -170,4 +170,4 @@ The CLI runs this script automatically once at the end of scaffolding; re-run it
 
 ## Requirements
 
-- Node.js `>=20` (`>=24.17.0` for projects using the gateway)
+- Node.js `>=24` (`>=24.17.0` for projects using the gateway)
