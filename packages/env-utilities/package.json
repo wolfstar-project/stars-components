@@ -77,7 +77,7 @@
 		"prepack": "pnpm run build"
 	},
 	"dependencies": {
-		"@sapphire/pieces": "^4.4.1"
+		"@sapphire/pieces": "^5.0.1"
 	},
 	"devDependencies": {
 		"@redstardev/unplugin-version-injector": "^0.0.2",

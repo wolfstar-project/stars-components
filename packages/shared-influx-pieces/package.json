@@ -63,7 +63,7 @@
 		"prepack": "pnpm run build"
 	},
 	"dependencies": {
-		"@sapphire/pieces": "^4.4.1",
+		"@sapphire/pieces": "^5.0.1",
 		"@sapphire/result": "^2.8.0",
 		"@wolfstar/env-utilities": "workspace:^",
 		"@wolfstar/http-framework": "workspace:^",
