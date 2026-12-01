@@ -354,7 +354,7 @@ describe('gateway features', () => {
 
 	test('GIVEN the gateway THEN engines.node requires the version @wolfstar/plugin-gateway needs', () => {
 		expect(JSON.parse(packageJson(makeContext({ gateway: true }))).engines.node).toBe('>=24.17.0');
-		expect(JSON.parse(packageJson(makeContext())).engines.node).toBe('>=20');
+		expect(JSON.parse(packageJson(makeContext())).engines.node).toBe('>=24');
 	});
 });
 
