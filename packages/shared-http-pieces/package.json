@@ -1,6 +1,6 @@
 {
 	"name": "@wolfstar/shared-http-pieces",
-	"version": "2.2.2",
+	"version": "2.2.3",
 	"description": "The common pieces for Star Network's HTTP-only bots",
 	"keywords": [
 		"api",
@@ -68,7 +68,7 @@
 	"dependencies": {
 		"@discordjs/builders": "^1.14.1",
 		"@discordjs/collection": "^2.1.1",
-		"@sapphire/pieces": "^4.4.1",
+		"@sapphire/pieces": "^5.0.1",
 		"@sentry/node": "^11.5.0",
 		"@wolfstar/env-utilities": "workspace:^",
 		"@wolfstar/http-framework": "workspace:^",
@@ -99,6 +99,6 @@
 		}
 	},
 	"engines": {
-		"node": ">=20"
+		"node": ">=24"
 	}
 }

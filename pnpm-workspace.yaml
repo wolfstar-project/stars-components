@@ -1,6 +1,6 @@
 packages:
-  - 'packages/*'
-  - 'examples/*'
+    - 'packages/*'
+    - 'examples/*'
 
 autoInstallPeers: true
 
@@ -13,22 +13,26 @@ preferWorkspacePackages: true
 strictPeerDependencies: false
 
 overrides:
-  ansi-regex: '^6.4.0'
-  esbuild: '^0.28.2'
-  minimist: '1.2.8'
+    ansi-regex: '^6.4.0'
+    esbuild: '^0.28.2'
+    minimist: '1.2.8'
+    # The published @wolfstar/plugin-* packages still declare @sapphire/pieces ^4 until
+    # wolfstar-project/plugins#302 ships; two copies split the module augmentations of `Container`.
+    # Remove once they depend on ^5.
+    '@sapphire/pieces': '^5.0.1'
 
 allowBuilds:
-  '@swc/core': true
-  esbuild: true
-  sharp: true
+    '@swc/core': true
+    esbuild: true
+    sharp: true
 
 minimumReleaseAge: 1440
 
 # Plugins published from wolfstar-project/plugins (the examples install them) come from this organization's own
 # trusted-publishing workflows, so they skip the supply-chain quarantine above. Other first-party packages keep it.
 minimumReleaseAgeExclude:
-  - '@wolfstar/plugin-*'
-  # Renovate security update: handlebars@4.7.10
-  - handlebars@4.7.10
-  # Renovate security update: vite@8.3.3
-  - vite@8.3.3
+    - '@wolfstar/plugin-*'
+    # Renovate security update: handlebars@4.7.10
+    - handlebars@4.7.10
+    # Renovate security update: vite@8.3.3
+    - vite@8.3.3

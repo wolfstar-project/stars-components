@@ -201,7 +201,7 @@ export function packageJson(ctx: ProjectContext): string {
 		...(ctx.varlockLoadPath ? { varlock: { loadPath: ctx.varlockLoadPath } } : {}),
 		...(Object.keys(devDependencies).length > 0 ? { devDependencies } : {}),
 		// `@wolfstar/plugin-gateway` requires it.
-		engines: { node: ctx.gateway ? '>=24.17.0' : '>=20' }
+		engines: { node: ctx.gateway ? '>=24.17.0' : '>=24' }
 	});
 }
 
