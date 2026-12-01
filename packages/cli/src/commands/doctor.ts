@@ -51,7 +51,7 @@ export interface DoctorOptions extends ProjectArgs {
 }
 
 /** The Node.js versions `@wolfstar/cli` runs on (`engines.node` of its `package.json`). */
-const MINIMUM_NODE = 22;
+const MINIMUM_NODE = 24;
 
 /**
  * Checks what a project needs before `stars dev` can do its job: the runtime, the framework, the credentials, the

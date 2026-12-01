@@ -4,7 +4,7 @@ Project conventions discovered for `stars-components` (formerly `archid-componen
 
 ## Stack
 
-- **Language:** TypeScript (`~7.0.2` in every package/example; the root `package.json` devDependency is still pinned to `~5.8.3`), Node `^22.11 || ^24 || >=26` (the range required by Changesets v3; published packages still declare `>=20`).
+- **Language:** TypeScript (`~7.0.2` in every package/example; the root `package.json` devDependency is still pinned to `~5.8.3`), Node `^22.11 || ^24 || >=26` (the range required by Changesets v3; published packages declare `>=20`, except the ones that depend on `@sapphire/*` (and `create-http-framework`'s scaffold), which declare `>=24`).
 - **Package manager:** `pnpm` (corepack-pinned via `packageManager` in root `package.json`; Renovate bumps the patch version often — check that file for the exact pin, don't hardcode it here). Workspaces via `pnpm-workspace.yaml`.
 - **Monorepo runner:** `turbo` (`turbo run build|typecheck`).
 - **Bundler:** `tsdown` per package.
@@ -58,7 +58,7 @@ pnpm changeset                        # add a changeset (`pnpm changeset add --e
 - When you need to commit, use the `/git-commit` skill if it is available in your environment (otherwise commit by hand following the Conventional Commits rules above; commitlint rejects body lines longer than 100 characters).
 - When you need to open a PR, use the `/create-pull-request` skill if it is available in your environment (otherwise use `gh pr create`). Either way, the PR must follow the template rule below.
 - To implement a `Feature` issue (issue type `Feature`; older issues carry the `feature` label instead), use the repo skill `/implement-issue` (`.claude/skills/implement-issue/`): it reads the implementation plan Pullfrog posted on the issue, checks it against the code, then follows the conventions in this file through to the PR.
-- Always open a PR with [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md): keep every section (linked issue, context, description, key changes, type of change, pre-flight checklist), fill them in, and tick the checklist items that apply. Never replace the body with a free-form summary, and never drop a section; write in your own words rather than pasting generated text. Pass the filled template to `gh pr create --body-file`.
+- Always open a PR with [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md): keep every section (linked issue, context, description, key changes, testing instructions, type of change, pre-flight checklist; write `N/A` under testing instructions when nothing needs checking by hand), fill them in, and tick the checklist items that apply. Never replace the body with a free-form summary, and never drop a section; write in your own words rather than pasting generated text. Pass the filled template to `gh pr create --body-file`.
 - AI disclosure: when an AI agent wrote or edited the code or the PR description, end the PR body with the disclosure line defined in [`AI_POLICY.md`](AI_POLICY.md#disclosure), outside the template sections:
 
     ```md

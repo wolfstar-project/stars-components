@@ -122,6 +122,6 @@ const entry = getAndDelete(MyCommand);
 
 ## Requirements
 
-- Node.js `>=20`
+- Node.js `>=24`
 - `@wolfstar/http-framework` (peer dependency)
 - `vitest >=5.0.0` (optional peer dependency — only needed for the `/vitest` entry point)
