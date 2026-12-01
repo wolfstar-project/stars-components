@@ -17,7 +17,7 @@ describe('stars doctor', () => {
 	async function check(files: Record<string, string>, options: Parameters<typeof collectChecks>[2] = {}) {
 		fixture = await createFixture({ 'src/main.js': '', ...files });
 		const { config, hooks } = await loadProject({ cwd: fixture.root, env: {} });
-		const checks = await collectChecks(config, hooks, { env: {}, isPortFree: () => Promise.resolve(true), ...options });
+		const checks = await collectChecks(config, hooks, { env: {}, nodeVersion: 'v24.0.0', isPortFree: () => Promise.resolve(true), ...options });
 		return Object.fromEntries(checks.map((entry) => [entry.name, entry])) as Record<string, Check>;
 	}
 
@@ -94,7 +94,7 @@ describe('stars doctor', () => {
 			{ nodeVersion: 'v20.11.0', isPortFree: () => Promise.resolve(false) }
 		);
 
-		expect(checks.node).toMatchObject({ status: 'error', fix: 'Use Node.js 22 or later.' });
+		expect(checks.node).toMatchObject({ status: 'error', fix: 'Use Node.js 24 or later.' });
 		expect(checks.engines).toMatchObject({ status: 'warn', message: expect.stringContaining('>=99') });
 		expect(checks.config).toMatchObject({ message: 'no stars.config, running on defaults' });
 		expect(checks.framework).toMatchObject({ status: 'error', fix: expect.stringContaining('Install') });

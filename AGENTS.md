@@ -4,7 +4,7 @@ Project conventions discovered for `stars-components` (formerly `archid-componen
 
 ## Stack
 
-- **Language:** TypeScript (`~7.0.2` in every package/example; the root `package.json` devDependency is still pinned to `~5.8.3`), Node `^22.11 || ^24 || >=26` (the range required by Changesets v3; published packages still declare `>=20`).
+- **Language:** TypeScript (`~7.0.2` in every package/example; the root `package.json` devDependency is still pinned to `~5.8.3`), Node `^22.11 || ^24 || >=26` (the range required by Changesets v3; published packages declare `>=20`, except the ones that depend on `@sapphire/*` (and `create-http-framework`'s scaffold), which declare `>=24`).
 - **Package manager:** `pnpm` (corepack-pinned via `packageManager` in root `package.json`; Renovate bumps the patch version often — check that file for the exact pin, don't hardcode it here). Workspaces via `pnpm-workspace.yaml`.
 - **Monorepo runner:** `turbo` (`turbo run build|typecheck`).
 - **Bundler:** `tsdown` per package.
