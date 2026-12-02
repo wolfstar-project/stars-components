@@ -14,7 +14,7 @@
 	"dependencies": {
 		"@wolfstar/env-utilities": "workspace:*",
 		"@wolfstar/http-framework": "workspace:*",
-		"@wolfstar/plugin-i18next": "2.0.3",
+		"@wolfstar/plugin-i18next": "4.0.0",
 		"@wolfstar/shared-http-pieces": "workspace:*",
 		"@wolfstar/start-banner": "workspace:*",
 		"discord-api-types": "^0.38.8",

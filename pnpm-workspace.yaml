@@ -20,10 +20,6 @@ overrides:
     # wolfstar-project/plugins#302 ships; two copies split the module augmentations of `Container`.
     # Remove once they depend on ^5.
     '@sapphire/pieces': '^5.0.1'
-    # The published @wolfstar/plugin-i18next still declares i18next ^26 until
-    # wolfstar-project/plugins#307 ships; two copies make their InitOptions types incompatible.
-    # Remove once it depends on ^27.
-    i18next: '^27.2.10'
 
 allowBuilds:
     '@swc/core': true
