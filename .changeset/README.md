@@ -64,17 +64,23 @@ Both the `snapshot` and `release` jobs authenticate to npm via
 long-lived `NPM_PUBLISH_TOKEN`. This requires **per-package, one-time setup on
 npmjs.com** that cannot be done from this repo:
 
-1. For each of the 16 `@wolfstar/*` packages, go to the package's **Settings** page on
+1. For each publishable `@wolfstar/*` package, go to the package's **Settings** page on
    npmjs.com and add a **Trusted Publisher**:
     - Publisher: **GitHub Actions**
     - Organization/user: `wolfstar-project`
     - Repository: `stars-components`
     - Workflow filename: `release.yml`
     - Environment: leave empty (the workflow does not use a GitHub Environment)
+    - Allowed actions: enable direct publishing (`npm publish`); stage-only access
+      does not permit this workflow's releases.
 2. `repository.url` in each package's `package.json` must exactly match the GitHub repo
    (`wolfstar-project/stars-components`) — trusted publishing matches on it.
-3. New packages must have this configured before their first trusted-publish run;
-   npm falls back to rejecting the publish (not to a token) if it's missing.
+3. New package names must exist on npm before their Trusted Publisher can be configured.
+   A maintainer can register the name by staging a minimal bootstrap package from a
+   temporary directory with `pnpm stage publish --access public`. npm creates a public
+   `0.0.0-stage` placeholder; leave the bootstrap artifact unapproved. Configure the
+   Trusted Publisher, then let `release.yml` publish the real version with provenance.
+   Local staging and publishing still require the approval described in `AGENTS.md`.
 
 Provenance attestations are generated automatically under trusted publishing — no
 `NPM_CONFIG_PROVENANCE` flag needed.
@@ -83,7 +89,9 @@ Provenance attestations are generated automatically under trusted publishing —
 run has an open, unresolved bug in the npm CLI causing intermittent `404`s
 ([npm/cli#8976](https://github.com/npm/cli/issues/8976)). If `pnpm run publish` or
 `pnpm run publish:snapshot` fails with `404` on some packages, re-run the job — this repo
-publishes 16 scoped packages together, matching the reported failure pattern.
+publishes multiple scoped packages together, matching the reported failure pattern.
+Before retrying, verify the failing package's Trusted Publisher and direct-publish
+permission. A missing package or configuration can also produce a `404`.
 
 ### 4. Install the autofix.ci GitHub App (optional)
 
@@ -115,6 +123,12 @@ Only packages with pending changesets are versioned and published.
 | `pnpm run publish`          | Version, build, and publish to npm (CI uses this) |
 
 ### Recovering a failed publish
+
+If npm reports `Cannot publish over previously published version` while the version
+is absent from the registry, check the package's registry metadata, including `time`.
+A removed version cannot be reused. Add a patch changeset for that package and merge
+the resulting release PR so Changesets assigns a fresh version and updates dependents.
+Do not edit versions by hand or suppress the publish error.
 
 If the automatic publish step in `release.yml` fails after the release PR is merged:
 
