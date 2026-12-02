@@ -1,0 +1,7 @@
+# @wolfstar/experiments
+
+## 0.1.0
+
+### Minor Changes
+
+- [#408](https://github.com/wolfstar-project/stars-components/pull/408) [`1bd55c4`](https://github.com/wolfstar-project/stars-components/commit/1bd55c46ca46e73c73669f8496f6a08985df2d07) - Add `@wolfstar/experiments`: the feature-flag experiments of the WolfStar network, shared by WolfStar, Staryl, the dashboard and Ring. It has the MurmurHash3 bucketing (`computePosition`), a pure resolver over one definition or a snapshot (`resolveDefinition`, `resolveFromSnapshot`), a reader for Ring's snapshot (`parseSnapshot`) and `ExperimentClient`, which keeps the snapshot in memory with ETag polling so a check never waits on the network. Thanks [@RedStar071](https://github.com/RedStar071)!
