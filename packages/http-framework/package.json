@@ -77,7 +77,7 @@
 		"prepack": "pnpm run build"
 	},
 	"dependencies": {
-		"@discordjs/builders": "^1.14.1",
+		"@discordjs/builders": "^1.15.0",
 		"@discordjs/collection": "^2.1.1",
 		"@discordjs/rest": "^2.6.3",
 		"@discordjs/util": "^1.2.0",
@@ -91,14 +91,14 @@
 		"chokidar": "^6.0.0",
 		"discord-api-types": "^0.38.30",
 		"mlly": "^1.8.2",
-		"unimport": "^7.0.2"
+		"unimport": "^7.0.3"
 	},
 	"devDependencies": {
-		"@vitest/coverage-v8": "^5.0.3",
-		"golar": "^0.1.10",
-		"tsdown": "^0.23.0",
+		"@vitest/coverage-v8": "^5.1.2",
+		"golar": "^0.1.11",
+		"tsdown": "^0.23.7",
 		"typescript": "~7.0.2",
-		"vitest": "^5.0.3"
+		"vitest": "^5.1.2"
 	},
 	"engines": {
 		"node": ">=24"
