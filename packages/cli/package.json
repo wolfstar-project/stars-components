@@ -1,6 +1,6 @@
 {
 	"name": "@wolfstar/cli",
-	"version": "3.0.0",
+	"version": "3.0.1",
 	"description": "The stars command line interface for @wolfstar/http-framework projects: typed configuration, dev server, build and project info",
 	"keywords": [
 		"api",
