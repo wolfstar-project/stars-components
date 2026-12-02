@@ -48,6 +48,7 @@
 		"watch": "tsdown --config-loader unrun --watch",
 		"typecheck": "golar tsc -p ../../tsconfig.json",
 		"lint": "oxlint src --fix",
+		"test": "vitest run",
 		"prepack": "pnpm run build"
 	},
 	"dependencies": {
@@ -55,10 +56,12 @@
 	},
 	"devDependencies": {
 		"@types/node": "22.15.21",
+		"@vitest/coverage-v8": "^5.1.2",
 		"golar": "^0.1.11",
-		"i18next": "^26.7.2",
+		"i18next": "^27.2.10",
 		"tsdown": "^0.23.7",
-		"typescript": "~7.0.2"
+		"typescript": "~7.0.2",
+		"vitest": "^5.1.2"
 	},
 	"engines": {
 		"node": ">=20"
