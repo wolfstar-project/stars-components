@@ -72,7 +72,7 @@
 		"@sentry/node": "^11.20.0",
 		"@wolfstar/env-utilities": "workspace:^",
 		"@wolfstar/http-framework": "workspace:^",
-		"@wolfstar/plugin-i18next": "3.0.1",
+		"@wolfstar/plugin-i18next": "4.0.0",
 		"discord-api-types": "^0.38.8",
 		"i18next": "^27.2.10",
 		"tslib": "^2.9.1"
