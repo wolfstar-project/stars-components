@@ -48,6 +48,7 @@ jobs:
                       env-utilities
                       eslint-config
                       eslint-plugin-http-framework
+                      experiments
                       http-framework
                       http-framework-test-utils
                       http-framework-utilities
