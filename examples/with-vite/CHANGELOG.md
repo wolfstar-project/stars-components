@@ -1,5 +1,12 @@
 # with-vite
 
+## 0.0.20
+
+### Patch Changes
+
+- Updated dependencies [[`8734d46`](https://github.com/wolfstar-project/stars-components/commit/8734d4645a5e2a28839a0b822f016270536c4560)]:
+    - @wolfstar/http-framework@7.0.2
+
 ## 0.0.19
 
 ### Patch Changes
