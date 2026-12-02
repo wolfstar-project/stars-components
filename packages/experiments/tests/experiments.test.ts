@@ -219,4 +219,57 @@ describe('ExperimentClient', () => {
 		expect(client.loaded).toBe(false);
 		expect(errors).toHaveLength(1);
 	});
+
+	describe('start and stop', () => {
+		afterEach(() => vi.useRealTimers());
+
+		test('reads at once, again on every interval, and stops', async () => {
+			vi.useFakeTimers();
+			let count = 0;
+			const client = new ExperimentClient({
+				url: 'https://ring.test/experiments/snapshot',
+				token: 't',
+				refreshInterval: 1000,
+				fetch: () => {
+					count++;
+					return Promise.resolve(json(snapshot(definition())));
+				}
+			});
+
+			await client.start();
+			expect(count).toBe(1);
+			expect(client.isEligible(Key, 'guild', '1')).toBe(true);
+
+			await vi.advanceTimersByTimeAsync(2000);
+			expect(count).toBe(3);
+
+			client.stop();
+			await vi.advanceTimersByTimeAsync(5000);
+			expect(count).toBe(3);
+		});
+
+		test('a second start waits for the first read instead of returning early', async () => {
+			let release: () => void = () => {};
+			const gate = new Promise<void>((resolve) => (release = resolve));
+			const client = new ExperimentClient({
+				url: 'https://ring.test/experiments/snapshot',
+				token: 't',
+				fetch: async () => {
+					await gate;
+					return json(snapshot(definition()));
+				}
+			});
+
+			const first = client.start();
+			let secondDone = false;
+			const second = client.start().then(() => (secondDone = true));
+			await Promise.resolve();
+			expect(secondDone).toBe(false);
+
+			release();
+			await Promise.all([first, second]);
+			expect(client.loaded).toBe(true);
+			client.stop();
+		});
+	});
 });

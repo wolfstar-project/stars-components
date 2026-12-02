@@ -60,7 +60,11 @@ export class ExperimentClient {
 
 	/** Reads the snapshot once and then on every interval. A failed read is reported and never thrown. */
 	public async start(): Promise<void> {
-		if (this.#timer !== null) return;
+		// A second start waits for the read of the first one, so both return once a snapshot is in.
+		if (this.#timer !== null) {
+			await this.#pending;
+			return;
+		}
 		this.#timer = setInterval(() => void this.refresh(), this.#options.refreshInterval);
 		// A timer of ours must never be what keeps a process alive.
 		(this.#timer as { unref?: () => void }).unref?.();
