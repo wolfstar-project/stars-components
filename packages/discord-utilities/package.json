@@ -1,6 +1,6 @@
 {
 	"name": "@wolfstar/discord-utilities",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Library-agnostic Discord utilities: limits, regexes, and option resolvers for raw API payloads",
 	"keywords": [
 		"api",

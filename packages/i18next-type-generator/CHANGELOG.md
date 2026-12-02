@@ -1,5 +1,11 @@
 # @wolfstar/i18next-type-generator
 
+## 3.1.8
+
+### Patch Changes
+
+- [#410](https://github.com/wolfstar-project/stars-components/pull/410) [`00ebc7c`](https://github.com/wolfstar-project/stars-components/commit/00ebc7c9c5b3a0092024743e20f8ccce8a22e400) - fix(deps): update all non-major dependencies Thanks [@RedStar071](https://github.com/RedStar071)!
+
 ## 3.1.7
 
 ### Patch Changes
