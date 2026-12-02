@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.1
+
+### Patch Changes
+
+- [#414](https://github.com/wolfstar-project/stars-components/pull/414) [`5da5cd1`](https://github.com/wolfstar-project/stars-components/commit/5da5cd129e183fd9972cda0444b4c1d6dcb93e4f) - Depend on `@wolfstar/plugin-i18next` 4.0.0, which builds on i18next 27, so the shared pieces and the plugin use a single copy of i18next. Thanks [@RedStar071](https://github.com/RedStar071)!
+- Updated dependencies [[`8734d46`](https://github.com/wolfstar-project/stars-components/commit/8734d4645a5e2a28839a0b822f016270536c4560)]:
+    - @wolfstar/http-framework@7.0.2
+
 ## 3.1.0
 
 ### Minor Changes

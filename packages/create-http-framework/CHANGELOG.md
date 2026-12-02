@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.2
+
+### Patch Changes
+
+- [#389](https://github.com/wolfstar-project/stars-components/pull/389) [`9a2833f`](https://github.com/wolfstar-project/stars-components/commit/9a2833fda309135ba580375b1a1896640db85829) - fix(deps): update all non-major dependencies Thanks [@renovate](https://github.com/apps/renovate)!
+
 ## 2.11.1
 
 ### Patch Changes

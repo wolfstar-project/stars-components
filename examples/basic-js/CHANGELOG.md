@@ -1,5 +1,13 @@
 # basic-js
 
+## 0.0.43
+
+### Patch Changes
+
+- Updated dependencies [[`8734d46`](https://github.com/wolfstar-project/stars-components/commit/8734d4645a5e2a28839a0b822f016270536c4560), [`5da5cd1`](https://github.com/wolfstar-project/stars-components/commit/5da5cd129e183fd9972cda0444b4c1d6dcb93e4f)]:
+    - @wolfstar/http-framework@7.0.2
+    - @wolfstar/shared-http-pieces@3.1.1
+
 ## 0.0.42
 
 ### Patch Changes
