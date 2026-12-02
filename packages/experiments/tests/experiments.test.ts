@@ -25,6 +25,7 @@ describe('murmurHash3', () => {
 		['', 0, 0],
 		['', 1, 0x514e28b7],
 		['a', 0, 0x3c2569b2],
+		['ab', 0, 0x9bbfd75f],
 		['abc', 0, 0xb3dd93fa],
 		['abcd', 0, 0x43ed676a],
 		['Hello, world!', 0, 0xc0363e43],

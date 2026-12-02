@@ -37,20 +37,16 @@ export function murmurHash3(key: string, seed = 0): number {
 		h1 = (Math.imul(h1, 5) + Mix) | 0;
 	}
 
-	let k1 = 0;
-	switch (remainder) {
-		case 3:
-			k1 ^= (key.charCodeAt(i + 2) & ByteMask) << 16;
-		// falls through
-		case 2:
-			k1 ^= (key.charCodeAt(i + 1) & ByteMask) << 8;
-		// falls through
-		case 1:
-			k1 ^= key.charCodeAt(i) & ByteMask;
-			k1 = Math.imul(k1, C1);
-			k1 = (k1 << 15) | (k1 >>> 17);
-			k1 = Math.imul(k1, C2);
-			h1 ^= k1;
+	// The last one to three characters, folded in little-endian like the full blocks.
+	if (remainder > 0) {
+		let k1 = 0;
+		if (remainder === 3) k1 ^= (key.charCodeAt(i + 2) & ByteMask) << 16;
+		if (remainder >= 2) k1 ^= (key.charCodeAt(i + 1) & ByteMask) << 8;
+		k1 ^= key.charCodeAt(i) & ByteMask;
+		k1 = Math.imul(k1, C1);
+		k1 = (k1 << 15) | (k1 >>> 17);
+		k1 = Math.imul(k1, C2);
+		h1 ^= k1;
 	}
 
 	h1 ^= key.length;
