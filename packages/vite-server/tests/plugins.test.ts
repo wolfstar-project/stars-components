@@ -313,6 +313,16 @@ describe('pluginRegistrations modules', () => {
 			expect(load()).toContain('import __stars_plugin_0 from "pieces";');
 		});
 
+		test('GIVEN node precedes import THEN a different node target keeps the file path', async () => {
+			await install({ './pieces': { node: './dist/node.js', import: './dist/pieces.js' } });
+			expect(load()).toContain(`import __stars_plugin_0 from ${JSON.stringify(file())};`);
+		});
+
+		test('GIVEN nested conditions THEN the first matching condition is selected', async () => {
+			await install({ './pieces': { node: { import: './dist/pieces.js' }, import: './dist/node.js' } });
+			expect(load()).toContain('import __stars_plugin_0 from "pieces/pieces";');
+		});
+
 		test('GIVEN a file the package does not export THEN the module keeps its path', async () => {
 			await install({ '.': './dist/index.js' });
 			expect(load()).toContain(`import __stars_plugin_0 from ${JSON.stringify(file())};`);

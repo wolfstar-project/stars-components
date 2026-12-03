@@ -296,7 +296,7 @@ function findExportedSubpath(directory: string, packageJson: PackageJson, file: 
 	return null;
 }
 
-/** The file an `exports` target points to for an `import`: the `import`, `node` or `default` condition, in that order. */
+/** Resolve the first active export condition in the order declared by the package. */
 function importTarget(target: unknown): string | null {
 	if (typeof target === 'string') return target;
 	if (Array.isArray(target)) {
@@ -309,9 +309,9 @@ function importTarget(target: unknown): string | null {
 	}
 
 	if (typeof target !== 'object' || target === null) return null;
-	for (const condition of ['import', 'node', 'default']) {
-		if (Object.hasOwn(target, condition)) {
-			const path = importTarget((target as Record<string, unknown>)[condition]);
+	for (const [condition, value] of Object.entries(target)) {
+		if (condition === 'import' || condition === 'node' || condition === 'default') {
+			const path = importTarget(value);
 			if (path !== null) return path;
 		}
 	}
