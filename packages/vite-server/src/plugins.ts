@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync, realpathSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
 	MODULES_ONLY_VERSION,
 	type ClientHookRegistration,
@@ -11,6 +11,8 @@ import {
 } from '@wolfstar/schema';
 
 interface PackageJson {
+	name?: string;
+	main?: string;
 	dependencies?: Record<string, string>;
 	optionalDependencies?: Record<string, string>;
 	exports?: unknown;
@@ -182,7 +184,13 @@ export function pluginRegistrations(config: ResolvedStarsConfig): object {
 		},
 		load(id: string) {
 			if (env !== null && id === STARS_ENV_MODULE) return envModuleSource(env);
-			return hasModules && id === STARS_MODULES_MODULE ? modulesModuleSource(runtimePlugins, { piecesDirs, locales, clientHooks }) : null;
+			if (!hasModules || id !== STARS_MODULES_MODULE) return null;
+			return modulesModuleSource(runtimePlugins, {
+				piecesDirs,
+				locales,
+				clientHooks,
+				resolve: (from) => toPackageSpecifier(config.root, from)
+			});
 		},
 		transform(code: string, id: string) {
 			if ((plugins.length === 0 && env === null && !hasModules) || cleanId(id) !== entry) return null;
@@ -195,6 +203,120 @@ export function pluginRegistrations(config: ResolvedStarsConfig): object {
 			return { code: `${specifiers.map((specifier) => `import ${JSON.stringify(specifier)};`).join('\n')}\n${code}`, map: null };
 		}
 	};
+}
+
+/**
+ * The package specifier that imports `from`, when it is a file of a package the project resolves by its name: a module
+ * gives its plugin as a path (`new URL('./pieces.js', import.meta.url)`), and a build that is told to leave the
+ * dependencies in `node_modules` only leaves out what it imports by name. Imported by its path, the plugin was copied
+ * into the build, and the files it imports with it: the bot then held two copies of the package, and what the bot set on
+ * one (the invite of `@wolfstar/shared-http-pieces`, Sentry) the pieces read from the other.
+ *
+ * `from` is kept as it is when it is not in a `node_modules` directory, when the project resolves the package to another
+ * copy (or not at all), or when the package exports no subpath for the file.
+ */
+function toPackageSpecifier(root: string, from: string): string {
+	if (!isAbsolute(from) || !from.split(sep).includes('node_modules')) return from;
+
+	const file = realpath(from);
+	const found = findOwnPackage(file);
+	if (found === null) return from;
+
+	const { directory, packageJson } = found;
+	const name = packageJson.name!;
+	const installed = findInstalledPackage(root, name);
+	if (installed === null || realpath(installed) !== directory) return from;
+
+	const subpath = findExportedSubpath(directory, packageJson, file);
+	if (subpath === null) return from;
+	return subpath === '.' ? name : `${name}${subpath.slice(1)}`;
+}
+
+function realpath(path: string): string {
+	try {
+		return realpathSync(path);
+	} catch {
+		return path;
+	}
+}
+
+/** The closest `package.json` with a name above `file`, and its directory. */
+function findOwnPackage(file: string): { directory: string; packageJson: PackageJson } | null {
+	let directory = dirname(file);
+	while (true) {
+		try {
+			const packageJson = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as PackageJson;
+			if (typeof packageJson.name === 'string' && packageJson.name !== '') return { directory, packageJson };
+		} catch {
+			// No package.json here, or one that does not parse: the package is further up.
+		}
+
+		const parent = dirname(directory);
+		if (parent === directory) return null;
+		directory = parent;
+	}
+}
+
+/** Where Node finds `name` from `root`: the first `node_modules/<name>` up from it. */
+function findInstalledPackage(root: string, name: string): string | null {
+	let directory = resolve(root);
+	while (true) {
+		const candidate = join(directory, 'node_modules', name);
+		try {
+			readFileSync(join(candidate, 'package.json'));
+			return candidate;
+		} catch {
+			const parent = dirname(directory);
+			if (parent === directory) return null;
+			directory = parent;
+		}
+	}
+}
+
+/** The subpath of `exports` (`.`, `./pieces`) whose import target is `file`, without the patterns. */
+function findExportedSubpath(directory: string, packageJson: PackageJson, file: string): string | null {
+	const { exports } = packageJson;
+	if (exports === undefined || exports === null) {
+		// Without `exports` every file can be imported by its path, and the package itself is its `main`:
+		const path = relative(directory, file).split(sep).join('/');
+		if (packageJson.main !== undefined && realpath(resolve(directory, packageJson.main)) === file) return '.';
+		return `./${path}`;
+	}
+
+	const entries: [string, unknown][] =
+		typeof exports === 'object' && !Array.isArray(exports) && Object.keys(exports).some((key) => key.startsWith('.'))
+			? Object.entries(exports as Record<string, unknown>)
+			: [['.', exports]];
+	for (const [subpath, target] of entries) {
+		if (subpath.includes('*')) continue;
+		const path = importTarget(target);
+		if (path !== null && realpath(resolve(directory, path)) === file) return subpath;
+	}
+
+	return null;
+}
+
+/** The file an `exports` target points to for an `import`: the `import`, `node` or `default` condition, in that order. */
+function importTarget(target: unknown): string | null {
+	if (typeof target === 'string') return target;
+	if (Array.isArray(target)) {
+		for (const item of target) {
+			const path = importTarget(item);
+			if (path !== null) return path;
+		}
+
+		return null;
+	}
+
+	if (typeof target !== 'object' || target === null) return null;
+	for (const condition of ['import', 'node', 'default']) {
+		if (Object.hasOwn(target, condition)) {
+			const path = importTarget((target as Record<string, unknown>)[condition]);
+			if (path !== null) return path;
+		}
+	}
+
+	return null;
 }
 
 function findPluginDependencies(root: string): string[] {
