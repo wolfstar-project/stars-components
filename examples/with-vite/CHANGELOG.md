@@ -1,5 +1,12 @@
 # with-vite
 
+## 0.0.21
+
+### Patch Changes
+
+- Updated dependencies [[`7b8917d`](https://github.com/wolfstar-project/stars-components/commit/7b8917d33ac353c843b28e635878e220694f0f38)]:
+    - @wolfstar/env-utilities@3.0.2
+
 ## 0.0.20
 
 ### Patch Changes

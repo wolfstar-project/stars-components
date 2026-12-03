@@ -1,5 +1,11 @@
 # @wolfstar/vite-server
 
+## 0.5.5
+
+### Patch Changes
+
+- [#419](https://github.com/wolfstar-project/stars-components/pull/419) [`cb0d9b8`](https://github.com/wolfstar-project/stars-components/commit/cb0d9b839d62fe26044b737147bf19ee2bb39192) - Import the runtime plugin of a module by its package name when the package exports the file, so `stars build` leaves it in `node_modules`. A module that gave its plugin as a path (`new URL('./pieces.js', import.meta.url)`, as `@wolfstar/shared-http-pieces` does) was copied into `dist` with the files it imports, so the bot held two copies of the package: what the bot set on one (the invite link of `/info`, the repository, Sentry) the pieces read from the other. Thanks [@RedStar071](https://github.com/RedStar071)!
+
 ## 0.5.4
 
 ### Patch Changes
