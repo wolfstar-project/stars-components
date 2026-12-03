@@ -9,7 +9,8 @@ import {
 	type APIComponentInMessageActionRow,
 	type APIEmbedField
 } from 'discord-api-types/v10';
-import { cpus, uptime, type CpuInfo } from 'node:os';
+import { cpus, uptime } from 'node:os';
+import { averageCpuUsage } from '../lib/cpu.js';
 import { getInvite, getRepository } from '../lib/information.js';
 
 type TranslateFn = TFunction;
@@ -42,13 +43,14 @@ export class SharedCommand extends Command {
 
 	private getServerUsageStatistics(t: TranslateFn, lng: string): APIEmbedField {
 		const usage = process.memoryUsage();
+		const formatOptions: Intl.NumberFormatOptions = { maximumFractionDigits: 2 };
 
 		return {
 			name: t('commands/shared:infoFieldServerUsageTitle'),
 			value: t('commands/shared:infoFieldServerUsageValue', {
-				cpu: cpus().map(SharedCommand.formatCpuInfo.bind(null)).join(' | '),
-				heapUsed: (usage.heapUsed / 1048576).toLocaleString(lng, { maximumFractionDigits: 2 }),
-				heapTotal: (usage.heapTotal / 1048576).toLocaleString(lng, { maximumFractionDigits: 2 })
+				cpu: `${averageCpuUsage(cpus()).toLocaleString(lng, formatOptions)}%`,
+				heapUsed: (usage.heapUsed / 1048576).toLocaleString(lng, formatOptions),
+				heapTotal: (usage.heapTotal / 1048576).toLocaleString(lng, formatOptions)
 			})
 		};
 	}
@@ -107,10 +109,6 @@ export class SharedCommand extends Command {
 			emoji: { name: '🧡' },
 			url: 'https://donate.wolfstar.rocks'
 		};
-	}
-
-	private static formatCpuInfo({ times }: CpuInfo) {
-		return `${Math.round(((times.user + times.nice + times.sys + times.irq) / times.idle) * 10000) / 100}%`;
 	}
 }
 
