@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.2
+
+### Patch Changes
+
+- [#416](https://github.com/wolfstar-project/stars-components/pull/416) [`7b8917d`](https://github.com/wolfstar-project/stars-components/commit/7b8917d33ac353c843b28e635878e220694f0f38) - Release the current package under a fresh version because npm no longer serves the previously published 3.0.1 and does not allow that version to be reused. Thanks [@RedStar071](https://github.com/RedStar071)!
+
 ## 3.0.1
 
 ### Patch Changes
