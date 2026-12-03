@@ -147,6 +147,12 @@ For a complete list of available examples, see [`examples/README.md`](./examples
 
 ---
 
+## 🉑 Translating Stars Components <a href="https://app.tolgee.io/projects/33773/community" target="_blank"><img src="https://docs.tolgee.io/img/badges/translate-with-tolgee.svg" alt="Translate with Tolgee" align="right"></a>
+
+We use **Tolgee** to translate Stars Components' shared messages (`@wolfstar/shared-http-pieces`) into different languages. If you'd like to help by contributing new translations or improving existing ones, [**click here**](https://app.tolgee.io/projects/33773/community). Thanks for any contributions!
+
+---
+
 ## Sponsors
 
 WolfStar is free and open-source, but the servers, database and CI/CD it runs on have real costs. Sponsorships go directly to hosting, tooling and maintenance. Stars Components is part of the WolfStar ecosystem.
