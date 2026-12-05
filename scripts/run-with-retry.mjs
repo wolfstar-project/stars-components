@@ -14,12 +14,17 @@ function sleepSync(ms) {
  *
  * @param {string} command
  * @param {string[]} args
- * @param {{ attempts?: number, delayMs?: number }} [options]
+ * @param {{ attempts?: number, delayMs?: number, env?: NodeJS.ProcessEnv }} [options]
  * @returns {void}
  */
-export function runPublishWithRetry(command, args, { attempts = 3, delayMs = 20_000 } = {}) {
+export function runPublishWithRetry(command, args, { attempts = 3, delayMs = 20_000, env } = {}) {
 	for (let attempt = 1; attempt <= attempts; attempt++) {
-		const { status, error } = spawnSync(command, args, { cwd: rootDir, stdio: 'inherit', shell: process.platform === 'win32' });
+		const { status, error } = spawnSync(command, args, {
+			cwd: rootDir,
+			stdio: 'inherit',
+			shell: process.platform === 'win32',
+			...(env ? { env } : {})
+		});
 		if (error) throw error;
 		if (status === 0) return;
 		if (attempt === attempts) process.exit(status ?? 1);

@@ -76,11 +76,28 @@ npmjs.com** that cannot be done from this repo:
 2. `repository.url` in each package's `package.json` must exactly match the GitHub repo
    (`wolfstar-project/stars-components`) — trusted publishing matches on it.
 3. New package names must exist on npm before their Trusted Publisher can be configured.
-   A maintainer can register the name by staging a minimal bootstrap package from a
-   temporary directory with `pnpm stage publish --access public`. npm creates a public
-   `0.0.0-stage` placeholder; leave the bootstrap artifact unapproved. Configure the
-   Trusted Publisher, then let `release.yml` publish the real version with provenance.
-   Local staging and publishing still require the approval described in `AGENTS.md`.
+   `release.yml` registers them: when a release includes a package whose only versions on npm
+   are placeholders (`0.0.0-*`) or that is not on npm at all, `scripts/publish-with-staging.mjs`
+   **stages** its real version (`changeset publish --stage`) instead of publishing it, and
+   publishes every other package through OIDC as usual. npm creates the package with a public
+   `0.0.0-stage` placeholder when it stages a name for the first time.
+    - It needs the repository secret `NPM_STAGE_TOKEN`: a granular access token with the
+      shortest practical expiry, restricted to the package(s) being bootstrapped (or the
+      `@wolfstar` scope only while onboarding new packages), and rotated or removed once their
+      Trusted Publishers are configured. Staging needs no 2FA, and `scripts/publish-with-staging.mjs`
+      strips `NPM_STAGE_TOKEN` and `NODE_AUTH_TOKEN` from every child process other than the
+      staging command. Without the secret, new packages are skipped with a workflow warning and
+      the rest of the release goes ahead.
+    - Approve the staged version on npmjs.com (or `npm stage list <name>` then
+      `npm stage approve <stage-id>`, which asks for 2FA). The next release run sees a real version
+      and publishes the package through OIDC from then on, once its Trusted Publisher is
+      configured. A staged version is not tagged in git or announced until then.
+    - The `@next` snapshot job never stages: it skips a new package.
+    - A staged version cannot be published over: approve or `npm stage reject` it before
+      publishing the same version another way.
+    - By hand, you can still register a name with `pnpm stage publish --access public` from a
+      temporary directory holding a minimal package. Local staging and publishing require the
+      approval described in `AGENTS.md`.
 
 Provenance attestations are generated automatically under trusted publishing — no
 `NPM_CONFIG_PROVENANCE` flag needed.

@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
-import { runPublishWithRetry } from './run-with-retry.mjs';
+import { publishWithStaging } from './publish-with-staging.mjs';
 
 const rootDir = new URL('../', import.meta.url);
 const changesetDir = new URL('.changeset/', rootDir);
@@ -38,4 +38,4 @@ if (!(await hasUnreleasedChangesets())) {
 
 run('changeset', ['version', '--snapshot', 'next']);
 run('pnpm', ['build']);
-runPublishWithRetry('changeset', ['publish', '--tag', 'next', '--no-git-tag']);
+publishWithStaging({ tag: 'next', gitTag: false, newPackages: 'skip' });
