@@ -131,7 +131,9 @@ jobs:
             # The one exception is NPM_STAGE_TOKEN: a package that is not on npm yet
             # cannot have a Trusted Publisher, so scripts/publish-with-staging.mjs
             # stages it with this token (no 2FA at staging) for a maintainer to approve.
-            # Only that step sees it; the other packages still publish through OIDC.
+            # Keep the token short-lived and scoped to the packages being bootstrapped
+            # (or remove it when not onboarding new packages); the script strips it from
+            # process.env and passes NODE_AUTH_TOKEN only to the staging invocation.
             - name: Process Changesets
               id: changesets
               uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2

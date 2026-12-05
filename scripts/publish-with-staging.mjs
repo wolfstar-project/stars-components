@@ -49,6 +49,20 @@ export function splitPlan(plan, newPackages, tag) {
 }
 
 /**
+ * Builds a child-process environment without `NPM_STAGE_TOKEN` or `NODE_AUTH_TOKEN`, merging
+ * `extra` only when explicitly requested (the one `--stage` invocation).
+ *
+ * @param {NodeJS.ProcessEnv} [extra]
+ * @returns {NodeJS.ProcessEnv}
+ */
+function envWithoutTokens(extra) {
+	const env = { ...process.env };
+	delete env.NPM_STAGE_TOKEN;
+	delete env.NODE_AUTH_TOKEN;
+	return extra ? { ...env, ...extra } : env;
+}
+
+/**
  * Versions the registry has for a package, empty when it is not there at all.
  *
  * @param {string} name
@@ -58,7 +72,8 @@ function registryVersions(name) {
 	const { status, stdout, stderr, error } = spawnSync('npm', ['view', name, 'versions', '--json'], {
 		cwd: rootDir,
 		encoding: 'utf8',
-		shell: process.platform === 'win32'
+		shell: process.platform === 'win32',
+		env: envWithoutTokens()
 	});
 	if (error) throw error;
 	if (status === 0) {
@@ -79,7 +94,7 @@ function changeset(args, env) {
 		cwd: rootDir,
 		stdio: 'inherit',
 		shell: process.platform === 'win32',
-		env: env ? { ...process.env, ...env } : process.env
+		env: envWithoutTokens(env)
 	});
 	if (error) throw error;
 	return status ?? 1;
@@ -124,6 +139,10 @@ function packPlan(plan, dir) {
  * @returns {void}
  */
 export function publishWithStaging({ tag, gitTag = true, newPackages = 'stage' } = {}) {
+	const token = process.env.NPM_STAGE_TOKEN;
+	// Drop from process.env immediately so non-staging steps and child commands cannot read it.
+	delete process.env.NPM_STAGE_TOKEN;
+
 	const planFile = `${workDir}/plan.json`;
 	mkdirSync(new URL(workDir, rootDir), { recursive: true });
 	try {
@@ -143,13 +162,12 @@ export function publishWithStaging({ tag, gitTag = true, newPackages = 'stage' }
 
 		const publishArgs = ['publish', ...(tag ? ['--tag', tag] : []), ...(gitTag ? [] : ['--no-git-tag'])];
 		if (isNew.size === 0) {
-			runPublishWithRetry('changeset', publishArgs);
+			runPublishWithRetry('changeset', publishArgs, { env: envWithoutTokens() });
 			return;
 		}
 
 		const { staged, direct } = splitPlan(plan, isNew, tag);
 		const newList = [...isNew].join(', ');
-		const token = process.env.NPM_STAGE_TOKEN;
 		let stageStatus = 0;
 
 		if (newPackages === 'skip') {
@@ -167,7 +185,9 @@ export function publishWithStaging({ tag, gitTag = true, newPackages = 'stage' }
 		if (directReleases.length > 0) {
 			const dir = `${workDir}/direct`;
 			packPlan(direct, dir);
-			runPublishWithRetry('changeset', ['publish', '--from-pack-dir', dir, ...(gitTag ? [] : ['--no-git-tag'])]);
+			runPublishWithRetry('changeset', ['publish', '--from-pack-dir', dir, ...(gitTag ? [] : ['--no-git-tag'])], {
+				env: envWithoutTokens()
+			});
 		}
 		if (stageStatus !== 0) process.exit(stageStatus);
 	} finally {
