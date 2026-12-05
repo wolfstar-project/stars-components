@@ -85,12 +85,13 @@ function registryVersions(name) {
 }
 
 /**
+ * @param {string} command
  * @param {string[]} args
  * @param {NodeJS.ProcessEnv} [env]
  * @returns {number}
  */
-function changeset(args, env) {
-	const { status, error } = spawnSync('changeset', args, {
+function runCommand(command, args, env) {
+	const { status, error } = spawnSync(command, args, {
 		cwd: rootDir,
 		stdio: 'inherit',
 		shell: process.platform === 'win32',
@@ -101,12 +102,13 @@ function changeset(args, env) {
 }
 
 /**
+ * @param {string} command
  * @param {string[]} args
  * @param {NodeJS.ProcessEnv} [env]
  * @returns {void}
  */
-function changesetOrExit(args, env) {
-	const status = changeset(args, env);
+function runOrExit(command, args, env) {
+	const status = runCommand(command, args, env);
 	if (status !== 0) process.exit(status);
 }
 
@@ -120,7 +122,7 @@ function changesetOrExit(args, env) {
 function packPlan(plan, dir) {
 	const planFile = `${dir}.plan.json`;
 	writeFileSync(new URL(planFile, rootDir), JSON.stringify({ version: 1, plan }, undefined, 2));
-	changesetOrExit(['pack', '--from-publish-plan', planFile, '--out-dir', dir]);
+	runOrExit('changeset', ['pack', '--from-publish-plan', planFile, '--out-dir', dir]);
 }
 
 /**
@@ -133,20 +135,24 @@ function packPlan(plan, dir) {
  * Publisher and lets a later run publish it directly. A new package is staged with the token in
  * `NPM_STAGE_TOKEN` only, never with the one the other packages are published with (none: OIDC).
  *
- * @param {{ tag?: string, gitTag?: boolean, newPackages?: 'stage' | 'skip' }} [options] `newPackages`
+ * @param {{ tag?: string, gitTag?: boolean, newPackages?: 'stage' | 'skip', build?: boolean }} [options] `newPackages`
  * `skip` leaves a new package out instead of staging it (what a `@next` snapshot does: it would pile up
- * one staged version per push).
+ * one staged version per push). `build` runs `pnpm build` after stripping `NPM_STAGE_TOKEN`.
  * @returns {void}
  */
-export function publishWithStaging({ tag, gitTag = true, newPackages = 'stage' } = {}) {
+export function publishWithStaging({ tag, gitTag = true, newPackages = 'stage', build = false } = {}) {
 	const token = process.env.NPM_STAGE_TOKEN;
-	// Drop from process.env immediately so non-staging steps and child commands cannot read it.
+	// Drop from process.env immediately so build scripts, non-staging steps, and child commands cannot read it.
 	delete process.env.NPM_STAGE_TOKEN;
+
+	if (build) {
+		runOrExit('pnpm', ['build']);
+	}
 
 	const planFile = `${workDir}/plan.json`;
 	mkdirSync(new URL(workDir, rootDir), { recursive: true });
 	try {
-		changesetOrExit(['publish-plan', '--output', planFile]);
+		runOrExit('changeset', ['publish-plan', '--output', planFile]);
 		/** @type {Release[][]} */
 		const plan = JSON.parse(readFileSync(new URL(planFile, rootDir), 'utf8')).plan;
 
@@ -178,7 +184,7 @@ export function publishWithStaging({ tag, gitTag = true, newPackages = 'stage' }
 			const dir = `${workDir}/staged`;
 			packPlan(staged, dir);
 			// Never tag a release nobody has approved yet.
-			stageStatus = changeset(['publish', '--from-pack-dir', dir, '--stage', '--no-git-tag'], { NODE_AUTH_TOKEN: token });
+			stageStatus = runCommand('changeset', ['publish', '--from-pack-dir', dir, '--stage', '--no-git-tag'], { NODE_AUTH_TOKEN: token });
 		}
 
 		const directReleases = direct.flat();

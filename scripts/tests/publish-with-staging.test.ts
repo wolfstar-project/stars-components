@@ -41,6 +41,10 @@ function mockChildCommands({
 	spawnSyncMock.mockImplementation((command: string, args: string[], options?: { env?: NodeJS.ProcessEnv }) => {
 		calls.push({ command, args, env: options?.env ? { ...options.env } : undefined });
 
+		if (command === 'pnpm' && args[0] === 'build') {
+			return { status: 0, stdout: '', stderr: '' };
+		}
+
 		if (command === 'npm' && args[0] === 'view') {
 			const pkgName = args[1];
 			const entry = versionsByPackage[pkgName];
@@ -304,5 +308,40 @@ describe('publishWithStaging', () => {
 		}));
 
 		expect(() => publishWithStaging()).toThrow('Could not read the versions of @wolfstar/existing from the registry');
+	});
+
+	it('runs pnpm build without NPM_STAGE_TOKEN or NODE_AUTH_TOKEN when build is enabled', () => {
+		process.env.NPM_STAGE_TOKEN = 'npm_stage_secret';
+		process.env.NODE_AUTH_TOKEN = 'npm_stray_token';
+
+		const { calls } = mockChildCommands({
+			plan: [[makePublishRelease('@wolfstar/new-pkg', '0.1.0')]],
+			versionsByPackage: {
+				'@wolfstar/new-pkg': '404'
+			}
+		});
+
+		publishWithStaging({ build: true });
+
+		const buildCall = calls.find((call) => call.command === 'pnpm' && call.args[0] === 'build');
+		expect(buildCall).toBeDefined();
+		expect(buildCall?.env?.NPM_STAGE_TOKEN).toBeUndefined();
+		expect(buildCall?.env?.NODE_AUTH_TOKEN).toBeUndefined();
+		expect(calls.indexOf(buildCall!)).toBe(0);
+
+		const stageCall = calls.find((call) => call.command === 'changeset' && call.args.includes('--stage'));
+		expect(stageCall?.env?.NODE_AUTH_TOKEN).toBe('npm_stage_secret');
+	});
+
+	it('exits without running publish-plan if pnpm build fails', () => {
+		const calls: SpawnCall[] = [];
+		spawnSyncMock.mockImplementationOnce((command: string, args: string[], options?: { env?: NodeJS.ProcessEnv }) => {
+			calls.push({ command, args, env: options?.env ? { ...options.env } : undefined });
+			return { status: 1, stdout: '', stderr: '' };
+		});
+
+		expect(() => publishWithStaging({ build: true })).toThrow('process.exit(1)');
+		expect(calls).toHaveLength(1);
+		expect(calls[0]?.command).toBe('pnpm');
 	});
 });
