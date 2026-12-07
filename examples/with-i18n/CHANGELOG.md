@@ -1,5 +1,11 @@
 # with-i18n
 
+## 0.0.46
+
+### Patch Changes
+
+- [#431](https://github.com/wolfstar-project/stars-components/pull/431) [`9affd0f`](https://github.com/wolfstar-project/stars-components/commit/9affd0f269c521a23245b520f2c1783382537675) - Add an opt-in `i18next-cli` pilot (`i18n:status` and `i18n:lint` scripts, `i18next.config.ts`) and document what it catches and misses Thanks [@RedStar071](https://github.com/RedStar071)!
+
 ## 0.0.45
 
 ### Patch Changes
