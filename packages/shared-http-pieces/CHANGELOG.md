@@ -1,5 +1,47 @@
 # Changelog
 
+## 3.1.2
+
+### Patch Changes
+
+- [#420](https://github.com/wolfstar-project/stars-components/pull/420) [`4adfada`](https://github.com/wolfstar-project/stars-components/commit/4adfada283403be3a2dd54694652cc677c9b5c94) - Show a single average CPU usage in `/info` instead of one value per core, which was unreadable on hosts with many cores. The value is now the share of time the cores spent busy rather than busy time divided by idle time. Thanks [@RedStar071](https://github.com/RedStar071)!
+
+## 3.1.1
+
+### Patch Changes
+
+- [#414](https://github.com/wolfstar-project/stars-components/pull/414) [`5da5cd1`](https://github.com/wolfstar-project/stars-components/commit/5da5cd129e183fd9972cda0444b4c1d6dcb93e4f) - Depend on `@wolfstar/plugin-i18next` 4.0.0, which builds on i18next 27, so the shared pieces and the plugin use a single copy of i18next. Thanks [@RedStar071](https://github.com/RedStar071)!
+- Updated dependencies [[`8734d46`](https://github.com/wolfstar-project/stars-components/commit/8734d4645a5e2a28839a0b822f016270536c4560)]:
+    - @wolfstar/http-framework@7.0.2
+
+## 3.1.0
+
+### Minor Changes
+
+- [#412](https://github.com/wolfstar-project/stars-components/pull/412) [`17e09c9`](https://github.com/wolfstar-project/stars-components/commit/17e09c9bfb858c46b564d169bdc380d9665cdf18) - Update `i18next` to v27. `Backend` declares `callbackApi = true`, the calling convention i18next 27 reads from a backend instead of guessing it from the number of `read()` parameters, which also works with i18next 25 and 26, and `@wolfstar/shared-http-pieces` depends on `i18next` ^27.2.10. Nothing else in these packages used an option or a type that i18next 27 removed. An application that uses its own `i18next` option gets the i18next 27 defaults (an empty translation falls back, a language code without a region such as `EN` is lower-cased, `t()` types require the options of a string with `{{variables}}`); the [migration guide](https://www.i18next.com/misc/migration-guide#v26.x.x-to-v27.0.0) lists the option that restores each. Thanks [@RedStar071](https://github.com/RedStar071)!
+
+## 3.0.1
+
+### Patch Changes
+
+- [#410](https://github.com/wolfstar-project/stars-components/pull/410) [`00ebc7c`](https://github.com/wolfstar-project/stars-components/commit/00ebc7c9c5b3a0092024743e20f8ccce8a22e400) - fix(deps): update all non-major dependencies Thanks [@RedStar071](https://github.com/RedStar071)!
+- Updated dependencies [[`00ebc7c`](https://github.com/wolfstar-project/stars-components/commit/00ebc7c9c5b3a0092024743e20f8ccce8a22e400)]:
+    - @wolfstar/env-utilities@3.0.1
+    - @wolfstar/http-framework@7.0.1
+
+## 3.0.0
+
+### Major Changes
+
+- [#407](https://github.com/wolfstar-project/stars-components/pull/407) [`4378c5b`](https://github.com/wolfstar-project/stars-components/commit/4378c5bcfc3b6d94e32df0c44c35936b067b2921) - feat!: require Node.js 24 or newer (`engines.node` is now `>=24`) in the packages that depend on `@sapphire/*`. Node.js 20 and 22 are no longer supported by these packages. `@wolfstar/create-http-framework` now writes `"node": ">=24"` into the `package.json` of the projects it scaffolds (`>=24.17.0` with the gateway, as before). Thanks [@RedStar071](https://github.com/RedStar071)!
+
+### Patch Changes
+
+- [#403](https://github.com/wolfstar-project/stars-components/pull/403) [`3e33ed8`](https://github.com/wolfstar-project/stars-components/commit/3e33ed883188a62d6b4aee964f7172a8eebd854a) - fix(deps): update dependency @sapphire/pieces to v5 Thanks [@renovate](https://github.com/apps/renovate)!
+- Updated dependencies [[`3e33ed8`](https://github.com/wolfstar-project/stars-components/commit/3e33ed883188a62d6b4aee964f7172a8eebd854a), [`4378c5b`](https://github.com/wolfstar-project/stars-components/commit/4378c5bcfc3b6d94e32df0c44c35936b067b2921)]:
+    - @wolfstar/env-utilities@3.0.0
+    - @wolfstar/http-framework@7.0.0
+
 ## 2.2.3
 
 ### Patch Changes

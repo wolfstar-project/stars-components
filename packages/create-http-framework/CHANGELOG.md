@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.11.2
+
+### Patch Changes
+
+- [#389](https://github.com/wolfstar-project/stars-components/pull/389) [`9a2833f`](https://github.com/wolfstar-project/stars-components/commit/9a2833fda309135ba580375b1a1896640db85829) - fix(deps): update all non-major dependencies Thanks [@renovate](https://github.com/apps/renovate)!
+
+## 2.11.1
+
+### Patch Changes
+
+- [#410](https://github.com/wolfstar-project/stars-components/pull/410) [`00ebc7c`](https://github.com/wolfstar-project/stars-components/commit/00ebc7c9c5b3a0092024743e20f8ccce8a22e400) - fix(deps): update all non-major dependencies Thanks [@RedStar071](https://github.com/RedStar071)!
+
+## 2.11.0
+
+### Minor Changes
+
+- [#407](https://github.com/wolfstar-project/stars-components/pull/407) [`4378c5b`](https://github.com/wolfstar-project/stars-components/commit/4378c5bcfc3b6d94e32df0c44c35936b067b2921) - feat!: require Node.js 24 or newer (`engines.node` is now `>=24`) in the packages that depend on `@sapphire/*`. Node.js 20 and 22 are no longer supported by these packages. `@wolfstar/create-http-framework` now writes `"node": ">=24"` into the `package.json` of the projects it scaffolds (`>=24.17.0` with the gateway, as before). Thanks [@RedStar071](https://github.com/RedStar071)!
+
 ## 2.10.1
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
 	"name": "@wolfstar/safe-fetch",
-	"version": "1.1.10",
+	"version": "2.0.2",
 	"description": "A fetch wrapper on top of Rust's Result",
 	"keywords": [
 		"api",
@@ -51,11 +51,11 @@
 		"prepack": "pnpm run build"
 	},
 	"dependencies": {
-		"@sapphire/result": "^2.8.0"
+		"@sapphire/result": "^3.0.0"
 	},
 	"devDependencies": {
-		"golar": "^0.1.10",
-		"tsdown": "^0.23.0",
+		"golar": "^0.1.11",
+		"tsdown": "^0.23.7",
 		"typescript": "~7.0.2"
 	},
 	"engines": {

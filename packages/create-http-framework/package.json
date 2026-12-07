@@ -1,6 +1,6 @@
 {
 	"name": "@wolfstar/create-http-framework",
-	"version": "2.10.1",
+	"version": "2.11.2",
 	"description": "Create a new WolfStar HTTP Framework bot project",
 	"keywords": [
 		"cli",
@@ -41,9 +41,9 @@
 		"prepack": "pnpm run build"
 	},
 	"dependencies": {
-		"@clack/prompts": "^1.8.1",
-		"@vercel/detect-agent": "^1.2.5",
-		"cross-spawn": "^7.0.6",
+		"@clack/prompts": "^1.9.0",
+		"@vercel/detect-agent": "^1.2.7",
+		"cross-spawn": "^7.1.2",
 		"handlebars": "^4.7.10",
 		"mri": "^1.2.0",
 		"package-manager-detector": "^1.9.0"
@@ -53,11 +53,11 @@
 		"@types/handlebars": "^4.1.0",
 		"@types/mri": "^1.2.0",
 		"@types/node": "22.15.21",
-		"@vitest/coverage-v8": "^5.0.3",
-		"golar": "^0.1.10",
-		"tsdown": "^0.23.0",
+		"@vitest/coverage-v8": "^5.1.2",
+		"golar": "^0.1.11",
+		"tsdown": "^0.23.7",
 		"typescript": "~7.0.2",
-		"vitest": "^5.0.3"
+		"vitest": "^5.1.2"
 	},
 	"engines": {
 		"node": ">=20"

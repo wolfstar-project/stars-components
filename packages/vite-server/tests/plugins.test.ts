@@ -1,5 +1,5 @@
 import type { ResolvedStarsConfig } from '@wolfstar/schema';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
@@ -285,6 +285,60 @@ describe('pluginRegistrations modules', () => {
 		expect(idle.resolveId(STARS_MODULES_MODULE)).toBeNull();
 		expect(idle.load(STARS_MODULES_MODULE)).toBeNull();
 		expect(idle.transform('x', entry())).toBeNull();
+	});
+
+	describe('a plugin given as a file of a package', () => {
+		const store = () => join(workspace, 'app/node_modules/.pnpm/pieces@1.0.0/node_modules/pieces');
+		const file = () => join(store(), 'dist/pieces.js');
+
+		/** The layout pnpm installs: the package in its store, and a link to it in the project's `node_modules`. */
+		async function install(exports: unknown, link = true): Promise<void> {
+			await write({
+				'app/package.json': JSON.stringify({ name: 'app' }),
+				'app/node_modules/.pnpm/pieces@1.0.0/node_modules/pieces/package.json': JSON.stringify({ name: 'pieces', exports }),
+				'app/node_modules/.pnpm/pieces@1.0.0/node_modules/pieces/dist/pieces.js': 'export default {};'
+			});
+			if (link) await symlink(store(), join(workspace, 'app/node_modules/pieces'), 'dir');
+		}
+
+		const load = () => plugin({ runtime: runtime([{ module: 'pieces', from: file(), export: 'default' }]) }).load(STARS_MODULES_MODULE)!;
+
+		test('GIVEN a file the package exports THEN the module imports it by its name, which the build leaves in node_modules', async () => {
+			await install({ '.': './dist/index.js', './pieces': { types: './dist/pieces.d.ts', import: './dist/pieces.js' } });
+			expect(load()).toContain('import __stars_plugin_0 from "pieces/pieces";');
+		});
+
+		test('GIVEN the main export of the package THEN the module imports the package', async () => {
+			await install({ '.': { import: './dist/pieces.js' } });
+			expect(load()).toContain('import __stars_plugin_0 from "pieces";');
+		});
+
+		test('GIVEN node precedes import THEN a different node target keeps the file path', async () => {
+			await install({ './pieces': { node: './dist/node.js', import: './dist/pieces.js' } });
+			expect(load()).toContain(`import __stars_plugin_0 from ${JSON.stringify(file())};`);
+		});
+
+		test('GIVEN nested conditions THEN the first matching condition is selected', async () => {
+			await install({ './pieces': { node: { import: './dist/pieces.js' }, import: './dist/node.js' } });
+			expect(load()).toContain('import __stars_plugin_0 from "pieces/pieces";');
+		});
+
+		test('GIVEN a file the package does not export THEN the module keeps its path', async () => {
+			await install({ '.': './dist/index.js' });
+			expect(load()).toContain(`import __stars_plugin_0 from ${JSON.stringify(file())};`);
+		});
+
+		test('GIVEN a package the project does not resolve by its name THEN the module keeps its path', async () => {
+			await install({ './pieces': './dist/pieces.js' }, false);
+			expect(load()).toContain(`import __stars_plugin_0 from ${JSON.stringify(file())};`);
+		});
+
+		test('GIVEN a file of the project THEN the module keeps its path', async () => {
+			await write({ 'app/package.json': JSON.stringify({ name: 'app' }), 'app/src/drain.ts': 'export default {};' });
+			const from = join(workspace, 'app/src/drain.ts');
+			const source = plugin({ runtime: runtime([{ module: 'a', from, export: 'default' }]) }).load(STARS_MODULES_MODULE)!;
+			expect(source).toContain(`import __stars_plugin_0 from ${JSON.stringify(from)};`);
+		});
 	});
 
 	test('a package listed in modules is no longer activated through its /register import', async () => {

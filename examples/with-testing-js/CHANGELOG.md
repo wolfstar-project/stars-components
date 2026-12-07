@@ -1,5 +1,26 @@
 # with-testing-js
 
+## 0.0.36
+
+### Patch Changes
+
+- Updated dependencies [[`8734d46`](https://github.com/wolfstar-project/stars-components/commit/8734d4645a5e2a28839a0b822f016270536c4560)]:
+    - @wolfstar/http-framework@7.0.2
+
+## 0.0.35
+
+### Patch Changes
+
+- Updated dependencies [[`00ebc7c`](https://github.com/wolfstar-project/stars-components/commit/00ebc7c9c5b3a0092024743e20f8ccce8a22e400)]:
+    - @wolfstar/http-framework@7.0.1
+
+## 0.0.34
+
+### Patch Changes
+
+- Updated dependencies [[`3e33ed8`](https://github.com/wolfstar-project/stars-components/commit/3e33ed883188a62d6b4aee964f7172a8eebd854a), [`4378c5b`](https://github.com/wolfstar-project/stars-components/commit/4378c5bcfc3b6d94e32df0c44c35936b067b2921)]:
+    - @wolfstar/http-framework@7.0.0
+
 ## 0.0.33
 
 ### Patch Changes

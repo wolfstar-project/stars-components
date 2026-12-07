@@ -10,6 +10,12 @@ packages:env-utilities:
                 - packages/env-utilities/*
                 - packages/env-utilities/**/*
 
+packages:experiments:
+    - changed-files:
+          - any-glob-to-any-file:
+                - packages/experiments/*
+                - packages/experiments/**/*
+
 packages:http-framework:
     - changed-files:
           - any-glob-to-any-file:

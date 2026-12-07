@@ -1,6 +1,6 @@
 {
 	"name": "@wolfstar/twitch-helpers",
-	"version": "2.0.9",
+	"version": "3.0.2",
 	"description": "Very basic Twitch helper functions used across several Star bots",
 	"keywords": [
 		"api",
@@ -47,14 +47,14 @@
 		"prepack": "pnpm run build"
 	},
 	"dependencies": {
-		"@sapphire/result": "^2.8.0",
+		"@sapphire/result": "^3.0.0",
 		"@wolfstar/env-utilities": "workspace:^",
 		"@wolfstar/safe-fetch": "workspace:^"
 	},
 	"devDependencies": {
 		"@redstardev/unplugin-version-injector": "^0.0.2",
-		"golar": "^0.1.10",
-		"tsdown": "^0.23.0",
+		"golar": "^0.1.11",
+		"tsdown": "^0.23.7",
 		"typescript": "~7.0.2"
 	},
 	"engines": {

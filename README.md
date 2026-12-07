@@ -96,6 +96,7 @@ pnpm add @wolfstar/http-framework @wolfstar/env-utilities
 | [`@wolfstar/i18next-type-generator`](./packages/i18next-type-generator)             | CLI utility to generate TypeScript augmentations for i18next                                                        | [![version](https://npmx.dev/api/registry/badge/version/@wolfstar/i18next-type-generator)](https://npmx.dev/package/@wolfstar/i18next-type-generator)             |
 | **Utilities & Helpers**                                                             |                                                                                                                     |                                                                                                                                                                   |
 | [`@wolfstar/env-utilities`](./packages/env-utilities)                               | Functional utilities for reading and parsing environment variables                                                  | [![version](https://npmx.dev/api/registry/badge/version/@wolfstar/env-utilities)](https://npmx.dev/package/@wolfstar/env-utilities)                               |
+| [`@wolfstar/experiments`](./packages/experiments)                                   | Feature-flag experiments: deterministic bucketing and a polling client for Ring's snapshot                          | [![version](https://npmx.dev/api/registry/badge/version/@wolfstar/experiments)](https://npmx.dev/package/@wolfstar/experiments)                                   |
 | [`@wolfstar/influx-utilities`](./packages/influx-utilities)                         | Opinionated abstraction layer for InfluxDB single-organization access                                               | [![version](https://npmx.dev/api/registry/badge/version/@wolfstar/influx-utilities)](https://npmx.dev/package/@wolfstar/influx-utilities)                         |
 | [`@wolfstar/rust-regex`](./packages/rust-regex)                                     | Transpiles Rust `regex` syntax (the flavour Discord uses) into JavaScript `RegExp`                                  | [![version](https://npmx.dev/api/registry/badge/version/@wolfstar/rust-regex)](https://npmx.dev/package/@wolfstar/rust-regex)                                     |
 | [`@wolfstar/safe-fetch`](./packages/safe-fetch)                                     | Fetch wrapper implementing Rust-style Result types for error handling                                               | [![version](https://npmx.dev/api/registry/badge/version/@wolfstar/safe-fetch)](https://npmx.dev/package/@wolfstar/safe-fetch)                                     |
@@ -143,6 +144,12 @@ pnpm --filter basic-js dev
 ```
 
 For a complete list of available examples, see [`examples/README.md`](./examples/README.md).
+
+---
+
+## 🉑 Translating Stars Components <a href="https://app.tolgee.io/projects/33773/community" target="_blank"><img src="https://docs.tolgee.io/img/badges/translate-with-tolgee.svg" alt="Translate with Tolgee" align="right"></a>
+
+We use **Tolgee** to translate Stars Components' shared messages (`@wolfstar/shared-http-pieces`) into different languages. If you'd like to help by contributing new translations or improving existing ones, [**click here**](https://app.tolgee.io/projects/33773/community). Thanks for any contributions!
 
 ---
 

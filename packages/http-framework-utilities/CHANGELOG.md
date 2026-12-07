@@ -1,5 +1,20 @@
 # @wolfstar/http-framework-utilities
 
+## 0.1.5
+
+### Patch Changes
+
+- [#410](https://github.com/wolfstar-project/stars-components/pull/410) [`00ebc7c`](https://github.com/wolfstar-project/stars-components/commit/00ebc7c9c5b3a0092024743e20f8ccce8a22e400) - fix(deps): update all non-major dependencies Thanks [@RedStar071](https://github.com/RedStar071)!
+- Updated dependencies [[`00ebc7c`](https://github.com/wolfstar-project/stars-components/commit/00ebc7c9c5b3a0092024743e20f8ccce8a22e400)]:
+    - @wolfstar/discord-utilities@0.1.2
+
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [[`3e33ed8`](https://github.com/wolfstar-project/stars-components/commit/3e33ed883188a62d6b4aee964f7172a8eebd854a), [`4378c5b`](https://github.com/wolfstar-project/stars-components/commit/4378c5bcfc3b6d94e32df0c44c35936b067b2921)]:
+    - @wolfstar/http-framework@7.0.0
+
 ## 0.1.3
 
 ### Patch Changes

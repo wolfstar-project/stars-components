@@ -7,6 +7,9 @@
 - name: packages:env-utilities
   color: '1d76db'
   description: Changes in env-utilities
+- name: packages:experiments
+  color: '1d76db'
+  description: Changes in experiments
 - name: packages:http-framework
   color: '1d76db'
   description: Changes in http-framework

@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 export class Backend<T = object> implements BackendModule<Backend.Options<T>> {
 	public readonly type = 'backend';
+	/** `read()` answers through its callback; i18next 27 uses this instead of guessing from the parameter count. */
+	public readonly callbackApi = true;
 	private paths!: readonly PathResolvable[];
 	private i18nextOptions!: InitOptions;
 

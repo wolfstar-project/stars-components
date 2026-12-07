@@ -1,5 +1,53 @@
 # basic-js
 
+## 0.0.45
+
+### Patch Changes
+
+- Updated dependencies [[`4adfada`](https://github.com/wolfstar-project/stars-components/commit/4adfada283403be3a2dd54694652cc677c9b5c94)]:
+    - @wolfstar/shared-http-pieces@3.1.2
+
+## 0.0.44
+
+### Patch Changes
+
+- Updated dependencies [[`7b8917d`](https://github.com/wolfstar-project/stars-components/commit/7b8917d33ac353c843b28e635878e220694f0f38)]:
+    - @wolfstar/env-utilities@3.0.2
+
+## 0.0.43
+
+### Patch Changes
+
+- Updated dependencies [[`8734d46`](https://github.com/wolfstar-project/stars-components/commit/8734d4645a5e2a28839a0b822f016270536c4560), [`5da5cd1`](https://github.com/wolfstar-project/stars-components/commit/5da5cd129e183fd9972cda0444b4c1d6dcb93e4f)]:
+    - @wolfstar/http-framework@7.0.2
+    - @wolfstar/shared-http-pieces@3.1.1
+
+## 0.0.42
+
+### Patch Changes
+
+- Updated dependencies [[`17e09c9`](https://github.com/wolfstar-project/stars-components/commit/17e09c9bfb858c46b564d169bdc380d9665cdf18)]:
+    - @wolfstar/shared-http-pieces@3.1.0
+
+## 0.0.41
+
+### Patch Changes
+
+- Updated dependencies [[`00ebc7c`](https://github.com/wolfstar-project/stars-components/commit/00ebc7c9c5b3a0092024743e20f8ccce8a22e400)]:
+    - @wolfstar/env-utilities@3.0.1
+    - @wolfstar/http-framework@7.0.1
+    - @wolfstar/shared-http-pieces@3.0.1
+    - @wolfstar/start-banner@2.1.4
+
+## 0.0.40
+
+### Patch Changes
+
+- Updated dependencies [[`3e33ed8`](https://github.com/wolfstar-project/stars-components/commit/3e33ed883188a62d6b4aee964f7172a8eebd854a), [`4378c5b`](https://github.com/wolfstar-project/stars-components/commit/4378c5bcfc3b6d94e32df0c44c35936b067b2921)]:
+    - @wolfstar/env-utilities@3.0.0
+    - @wolfstar/http-framework@7.0.0
+    - @wolfstar/shared-http-pieces@3.0.0
+
 ## 0.0.39
 
 ### Patch Changes

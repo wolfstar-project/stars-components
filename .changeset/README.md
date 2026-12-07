@@ -64,17 +64,40 @@ Both the `snapshot` and `release` jobs authenticate to npm via
 long-lived `NPM_PUBLISH_TOKEN`. This requires **per-package, one-time setup on
 npmjs.com** that cannot be done from this repo:
 
-1. For each of the 16 `@wolfstar/*` packages, go to the package's **Settings** page on
+1. For each publishable `@wolfstar/*` package, go to the package's **Settings** page on
    npmjs.com and add a **Trusted Publisher**:
     - Publisher: **GitHub Actions**
     - Organization/user: `wolfstar-project`
     - Repository: `stars-components`
     - Workflow filename: `release.yml`
     - Environment: leave empty (the workflow does not use a GitHub Environment)
+    - Allowed actions: enable direct publishing (`npm publish`); stage-only access
+      does not permit this workflow's releases.
 2. `repository.url` in each package's `package.json` must exactly match the GitHub repo
    (`wolfstar-project/stars-components`) — trusted publishing matches on it.
-3. New packages must have this configured before their first trusted-publish run;
-   npm falls back to rejecting the publish (not to a token) if it's missing.
+3. New package names must exist on npm before their Trusted Publisher can be configured.
+   `release.yml` registers them: when a release includes a package whose only versions on npm
+   are placeholders (`0.0.0-*`) or that is not on npm at all, `scripts/publish-with-staging.mjs`
+   **stages** its real version (`changeset publish --stage`) instead of publishing it, and
+   publishes every other package through OIDC as usual. npm creates the package with a public
+   `0.0.0-stage` placeholder when it stages a name for the first time.
+    - It needs the repository secret `NPM_STAGE_TOKEN`: a granular access token with the
+      shortest practical expiry, restricted to the package(s) being bootstrapped (or the
+      `@wolfstar` scope only while onboarding new packages), and rotated or removed once their
+      Trusted Publishers are configured. Staging needs no 2FA, and `scripts/publish-with-staging.mjs`
+      strips `NPM_STAGE_TOKEN` and `NODE_AUTH_TOKEN` from every child process other than the
+      staging command. Without the secret, new packages are skipped with a workflow warning and
+      the rest of the release goes ahead.
+    - Approve the staged version on npmjs.com (or `npm stage list <name>` then
+      `npm stage approve <stage-id>`, which asks for 2FA). The next release run sees a real version
+      and publishes the package through OIDC from then on, once its Trusted Publisher is
+      configured. A staged version is not tagged in git or announced until then.
+    - The `@next` snapshot job never stages: it skips a new package.
+    - A staged version cannot be published over: approve or `npm stage reject` it before
+      publishing the same version another way.
+    - By hand, you can still register a name with `pnpm stage publish --access public` from a
+      temporary directory holding a minimal package. Local staging and publishing require the
+      approval described in `AGENTS.md`.
 
 Provenance attestations are generated automatically under trusted publishing — no
 `NPM_CONFIG_PROVENANCE` flag needed.
@@ -83,7 +106,9 @@ Provenance attestations are generated automatically under trusted publishing —
 run has an open, unresolved bug in the npm CLI causing intermittent `404`s
 ([npm/cli#8976](https://github.com/npm/cli/issues/8976)). If `pnpm run publish` or
 `pnpm run publish:snapshot` fails with `404` on some packages, re-run the job — this repo
-publishes 16 scoped packages together, matching the reported failure pattern.
+publishes multiple scoped packages together, matching the reported failure pattern.
+Before retrying, verify the failing package's Trusted Publisher and direct-publish
+permission. A missing package or configuration can also produce a `404`.
 
 ### 4. Install the autofix.ci GitHub App (optional)
 
@@ -115,6 +140,12 @@ Only packages with pending changesets are versioned and published.
 | `pnpm run publish`          | Version, build, and publish to npm (CI uses this) |
 
 ### Recovering a failed publish
+
+If npm reports `Cannot publish over previously published version` while the version
+is absent from the registry, check the package's registry metadata, including `time`.
+A removed version cannot be reused. Add a patch changeset for that package and merge
+the resulting release PR so Changesets assigns a fresh version and updates dependents.
+Do not edit versions by hand or suppress the publish error.
 
 If the automatic publish step in `release.yml` fails after the release PR is merged:
 

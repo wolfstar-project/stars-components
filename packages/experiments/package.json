@@ -1,0 +1,62 @@
+{
+	"name": "@wolfstar/experiments",
+	"version": "0.1.1",
+	"description": "Feature-flag experiments for the WolfStar network: deterministic bucketing, a pure resolver and a polling client for Ring's snapshot",
+	"keywords": [
+		"experiments",
+		"feature-flags",
+		"murmurhash",
+		"rollout",
+		"wolfstar"
+	],
+	"homepage": "https://github.com/wolfstar-project/stars-components/tree/main/packages/experiments",
+	"bugs": {
+		"url": "https://github.com/wolfstar-project/stars-components/issues"
+	},
+	"license": "Apache-2.0",
+	"author": "@wolfstar",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/wolfstar-project/stars-components.git",
+		"directory": "packages/experiments"
+	},
+	"files": [
+		"dist/"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"main": "dist/esm/index.js",
+	"module": "dist/esm/index.js",
+	"types": "dist/esm/index.d.ts",
+	"exports": {
+		".": {
+			"import": {
+				"types": "./dist/esm/index.d.ts",
+				"default": "./dist/esm/index.js"
+			}
+		},
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"access": "public",
+		"provenance": true
+	},
+	"scripts": {
+		"test": "vitest run",
+		"build": "tsdown --config-loader unrun",
+		"watch": "tsdown --config-loader unrun --watch",
+		"typecheck": "golar tsc -p ../../tsconfig.json",
+		"lint": "oxlint src --fix",
+		"prepack": "pnpm run build"
+	},
+	"devDependencies": {
+		"@vitest/coverage-v8": "^5.1.2",
+		"golar": "^0.1.11",
+		"tsdown": "^0.23.7",
+		"typescript": "~7.0.2",
+		"vitest": "^5.1.2"
+	},
+	"engines": {
+		"node": ">=20"
+	}
+}
