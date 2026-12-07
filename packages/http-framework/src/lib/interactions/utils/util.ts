@@ -61,6 +61,8 @@ export function makeInteraction(response: ServerResponse, interaction: BaseInter
 					return new MessageComponentStringSelectInteraction(response, interaction as MessageComponentStringSelectInteraction.Type);
 				case ComponentType.UserSelect:
 					return new MessageComponentUserSelectInteraction(response, interaction as MessageComponentUserSelectInteraction.Type);
+				default:
+					throw new Error('Unsupported message component interaction');
 			}
 		case InteractionType.ApplicationCommandAutocomplete:
 			return new AutocompleteInteraction(response, interaction);
