@@ -8,6 +8,8 @@
 	"scripts": {
 		"build": "node ../../packages/cli/dist/cli.js build",
 		"dev": "node ../../packages/cli/dist/cli.js dev",
+		"i18n:lint": "i18next-cli lint",
+		"i18n:status": "i18next-cli status",
 		"start": "node --enable-source-maps dist/main.js",
 		"typecheck": "node ../../packages/cli/dist/cli.js prepare && golar tsc -p tsconfig.json --noEmit"
 	},
@@ -24,6 +26,7 @@
 		"@types/node": "22.15.21",
 		"@wolfstar/cli": "workspace:^",
 		"golar": "^0.1.10",
+		"i18next-cli": "^1.97.0",
 		"tsdown": "^0.22.14",
 		"typescript": "~7.0.2"
 	},
