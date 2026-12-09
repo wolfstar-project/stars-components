@@ -1,4 +1,4 @@
-import spawn from 'cross-spawn';
+import { spawnSync } from 'cross-spawn';
 import type { AgentName } from 'package-manager-detector';
 import { resolveCommand } from 'package-manager-detector/commands';
 import { detect } from 'package-manager-detector/detect';
@@ -47,7 +47,7 @@ export async function installDependencies(pm: PackageManager, dir: string): Prom
 	const resolved = resolveCommand(agent, 'install', []);
 	if (!resolved) throw new Error(`Could not resolve install command for ${agent}`);
 
-	const result = spawn.sync(resolved.command, resolved.args, {
+	const result = spawnSync(resolved.command, resolved.args, {
 		cwd: dir,
 		stdio: process.env['DEBUG'] ? 'inherit' : 'pipe'
 	});
@@ -58,7 +58,7 @@ export async function installDependencies(pm: PackageManager, dir: string): Prom
 
 /** Runs an arbitrary command in `dir` via cross-spawn (used for the post-scaffold formatter pass). */
 export function runCommand(command: string, args: string[], dir: string): void {
-	const result = spawn.sync(command, args, {
+	const result = spawnSync(command, args, {
 		cwd: dir,
 		stdio: process.env['DEBUG'] ? 'inherit' : 'pipe'
 	});
