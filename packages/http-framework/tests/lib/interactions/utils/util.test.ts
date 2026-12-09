@@ -1,3 +1,4 @@
+import { ComponentType } from 'discord-api-types/v10';
 import type { ServerResponse } from 'node:http';
 import {
 	AutocompleteInteraction,
@@ -89,6 +90,18 @@ describe('util', () => {
 			const interaction = makeInteraction(response, MessageComponentUserSelectInteractionData);
 
 			expect<MessageComponentUserSelectInteraction>(interaction).toBeInstanceOf(MessageComponentUserSelectInteraction);
+		});
+
+		test('rejects unsupported message components instead of handling them as autocomplete', () => {
+			const unsupported = {
+				...MessageComponentButtonInteractionData,
+				data: {
+					...MessageComponentButtonInteractionData.data,
+					component_type: ComponentType.TextDisplay as unknown as ComponentType.Button
+				}
+			};
+
+			expect(() => makeInteraction(response, unsupported)).toThrow('Unsupported message component interaction');
 		});
 
 		test('GIVEN THEN returns ModalSubmitInteraction instance', () => {

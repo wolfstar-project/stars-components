@@ -1,5 +1,12 @@
 # basic
 
+## 0.0.46
+
+### Patch Changes
+
+- Updated dependencies [[`3bcc930`](https://github.com/wolfstar-project/stars-components/commit/3bcc93043fd7707524a292e27bef372dd23ffd5e)]:
+    - @wolfstar/http-framework@7.0.3
+
 ## 0.0.45
 
 ### Patch Changes
