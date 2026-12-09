@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.3
+
+### Patch Changes
+
+- [#428](https://github.com/wolfstar-project/stars-components/pull/428) [`f81e876`](https://github.com/wolfstar-project/stars-components/commit/f81e8767e628a84aa0347e410fe2b823391b295b) - fix(deps): update dependency cross-spawn to v8 Thanks [@renovate](https://github.com/apps/renovate)!
+
 ## 2.11.2
 
 ### Patch Changes
