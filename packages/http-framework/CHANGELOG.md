@@ -1,5 +1,11 @@
 # Changelog
 
+## 7.0.3
+
+### Patch Changes
+
+- [#429](https://github.com/wolfstar-project/stars-components/pull/429) [`3bcc930`](https://github.com/wolfstar-project/stars-components/commit/3bcc93043fd7707524a292e27bef372dd23ffd5e) - Reject unsupported message components rather than routing them as autocomplete interactions. Thanks [@renovate](https://github.com/apps/renovate)!
+
 ## 7.0.2
 
 ### Patch Changes
