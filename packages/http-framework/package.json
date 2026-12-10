@@ -1,6 +1,6 @@
 {
 	"name": "@wolfstar/http-framework",
-	"version": "7.0.3",
+	"version": "7.0.4",
 	"description": "The framework for Star Network's HTTP-only bots",
 	"keywords": [
 		"api",

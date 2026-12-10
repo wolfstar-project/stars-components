@@ -1,6 +1,6 @@
 {
 	"name": "@wolfstar/reddit-helpers",
-	"version": "2.0.2",
+	"version": "2.0.3",
 	"description": "Very basic Reddit helper functions used across several Star bots",
 	"keywords": [
 		"api",
