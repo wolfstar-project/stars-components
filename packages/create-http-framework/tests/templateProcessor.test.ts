@@ -516,6 +516,7 @@ describe('gateway, cache and sharder templates', () => {
 			expect(cache).toContain("import { Redis } from 'ioredis';");
 			expect(cache).toContain("prefix: 'test-project'");
 			expect(await read('compose.yaml')).toContain('redis:8-alpine');
+			expect(await read('compose.yaml')).toContain("'127.0.0.1:6379:6379'");
 			expect(await read('.env')).toContain('REDIS_URL=redis://localhost:6379');
 		}
 	);
