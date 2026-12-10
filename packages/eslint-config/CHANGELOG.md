@@ -1,5 +1,13 @@
 # @wolfstar/eslint-config
 
+## 0.1.6
+
+### Patch Changes
+
+- [#426](https://github.com/wolfstar-project/stars-components/pull/426) [`8e7a738`](https://github.com/wolfstar-project/stars-components/commit/8e7a73803aac6d85296c0a169b3f56cb062a62e1) - fix(deps): update all non-major dependencies Thanks [@renovate](https://github.com/apps/renovate)!
+- Updated dependencies [[`8e7a738`](https://github.com/wolfstar-project/stars-components/commit/8e7a73803aac6d85296c0a169b3f56cb062a62e1)]:
+    - @wolfstar/eslint-plugin-http-framework@0.1.6
+
 ## 0.1.5
 
 ### Patch Changes

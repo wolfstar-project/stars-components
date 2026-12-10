@@ -1,5 +1,12 @@
 # with-testing
 
+## 0.0.38
+
+### Patch Changes
+
+- Updated dependencies [[`8e7a738`](https://github.com/wolfstar-project/stars-components/commit/8e7a73803aac6d85296c0a169b3f56cb062a62e1)]:
+    - @wolfstar/http-framework@7.0.4
+
 ## 0.0.37
 
 ### Patch Changes
