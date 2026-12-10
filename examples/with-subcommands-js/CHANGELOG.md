@@ -1,5 +1,15 @@
 # with-subcommands-js
 
+## 0.0.47
+
+### Patch Changes
+
+- Updated dependencies [[`8e7a738`](https://github.com/wolfstar-project/stars-components/commit/8e7a73803aac6d85296c0a169b3f56cb062a62e1)]:
+    - @wolfstar/env-utilities@3.0.3
+    - @wolfstar/http-framework@7.0.4
+    - @wolfstar/shared-http-pieces@3.1.3
+    - @wolfstar/start-banner@2.1.5
+
 ## 0.0.46
 
 ### Patch Changes
