@@ -2,7 +2,8 @@ services:
     redis:
         image: redis:8-alpine
         ports:
-            # Loopback only: this Redis has no password.
+            # Loopback only: this Redis has no password. Docker Engine older than 28 still lets
+            # hosts on the same local network reach a port published this way.
             - '127.0.0.1:6379:6379'
         healthcheck:
             test: ['CMD', 'redis-cli', 'ping']
