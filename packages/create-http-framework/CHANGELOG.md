@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.5
+
+### Patch Changes
+
+- [#440](https://github.com/wolfstar-project/stars-components/pull/440) [`90af87c`](https://github.com/wolfstar-project/stars-components/commit/90af87c70806079963564b44e3a7b17a8b15e10e) - fix: the generated Redis `compose.yaml` listens on `127.0.0.1` only and has a healthcheck Thanks [@lorypelli](https://github.com/lorypelli)!
+
 ## 2.11.4
 
 ### Patch Changes
