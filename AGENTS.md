@@ -111,6 +111,7 @@ pnpm changeset                        # add a changeset (`pnpm changeset add --e
   Discord locale folders (en-US, es-ES, …) map to shorter Tolgee tags (en, es, …); see `LOCALE_MAP` in `.tolgeerc.cjs`.
   Project **Shared HTTP Pieces** (`33773`) has Tolgee namespaces disabled — keys live in the default namespace and remap into `commands/shared.json`.
   `.github/workflows/tolgee-sync.yml` runs `pnpm tolgee:pull` daily at 02:00 UTC (and on `workflow_dispatch`) through the reusable workflow in `wolfstar-project/.github` (pinned by commit SHA), and opens or updates a single `i18n` pull request. It needs the `TOLGEE_API_KEY` and `WOLFSTAR_TOKEN` repository secrets.
+  The sync only pulls: `.github/workflows/tolgee-push.yml` runs `pnpm tolgee:push --force-mode OVERRIDE` (base `en` only, no `--remove-other-keys`) on every push to `main` that touches `packages/shared-http-pieces/src/locales/en-US` (and on `workflow_dispatch`), so new and reworded English strings reach Tolgee without a manual push.
 
 ## The `stars` CLI configuration
 
