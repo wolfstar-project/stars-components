@@ -124,8 +124,8 @@ for (const tag of neededTags) {
 		originalName: tag,
 		flagEmoji: '🏳️'
 	};
-	if (tag === 'en') {
-		console.warn(`Base language "en" missing — create it in the Tolgee UI first.`);
+	if (tag === 'en-US') {
+		console.warn(`Base language "en-US" missing — create it in the Tolgee UI first.`);
 		continue;
 	}
 	await api(`/v2/projects/${PROJECT_ID}/languages`, {
