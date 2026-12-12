@@ -46,11 +46,11 @@ export class CommandLoaderStrategy extends LoaderStrategy<Command> {
 	 */
 	public override onUnload(store: CommandStore, piece: Command) {
 		if (piece.router.chatInputName) {
-			store.router.removeChatInputMapping(piece.router.chatInputName);
+			store.router.removeChatInputMapping(piece.router.chatInputName, piece);
 		}
 
 		for (const name of piece.router.contextMenuNames) {
-			store.router.removeContextMenuMapping(name);
+			store.router.removeContextMenuMapping(name, piece);
 		}
 
 		store.container.applicationCommandRegistry.delete(piece.constructor as typeof Command);
