@@ -107,11 +107,11 @@ pnpm changeset                        # add a changeset (`pnpm changeset add --e
 - Logging: `@wolfstar/http-framework` has a built-in logger (`container.logger`); `@wolfstar/logger` has been removed from this monorepo in favour of `@wolfstar/plugin-logger` (published from `wolfstar-project/plugins`).
 - `@wolfstar/rust-regex` (`packages/rust-regex`, no dependencies, ESM only): Discord evaluates AutoMod/keyword-filter patterns with the Rust `regex` crate, whose syntax differs from JavaScript's (no lookarounds/backreferences, Unicode-aware `\d`/`\w`/`\b`, inline flags, class set operations), so bots cannot pass such a pattern straight to `RegExp`. It parses the Rust syntax and exposes `transpile`/`toRegExp` (always emitting the `v` flag) plus a typed `RustRegexError` with a `code` (`invalid_syntax`, `unsupported_lookaround`/`unsupported_backreference` for constructs Rust rejects as well, `unsupported_feature` for valid Rust that a `RegExp` cannot express, `invalid_output`, `invalid_option`) and a `position` when the problem sits at a place in the pattern.
 - Tolgee sync is configured at root (`.tolgeerc.cjs`) and only targets `packages/shared-http-pieces/src/locales/**`.
-  Scripts: `pnpm tolgee:push` (base `en`), `pnpm tolgee:pull` (pull + remap), `pnpm tolgee:ensure-languages`.
-  Discord locale folders (en-US, es-ES, …) map to shorter Tolgee tags (en, es, …); see `LOCALE_MAP` in `.tolgeerc.cjs`.
+  Scripts: `pnpm tolgee:push` (base `en-US`), `pnpm tolgee:pull` (pull + remap), `pnpm tolgee:ensure-languages`.
+  Discord locale folders (es-ES, zh-CN, …) map to shorter Tolgee tags (es, zh-Hans, …) and the base `en-US` keeps its tag; see `LOCALE_MAP` in `.tolgeerc.cjs`.
   Project **Shared HTTP Pieces** (`33773`) has Tolgee namespaces disabled — keys live in the default namespace and remap into `commands/shared.json`.
   `.github/workflows/tolgee-sync.yml` runs `pnpm tolgee:pull` daily at 02:00 UTC (and on `workflow_dispatch`) through the reusable workflow in `wolfstar-project/.github` (pinned by commit SHA), and opens or updates a single `i18n` pull request. It needs the `TOLGEE_API_KEY` and `WOLFSTAR_TOKEN` repository secrets.
-  The sync only pulls: `.github/workflows/tolgee-push.yml` runs `pnpm tolgee:push --force-mode OVERRIDE` (base `en` only, no `--remove-other-keys`) on every push to `main` that touches `packages/shared-http-pieces/src/locales/en-US` (and on `workflow_dispatch`), so new and reworded English strings reach Tolgee without a manual push.
+  The sync only pulls: `.github/workflows/tolgee-push.yml` runs `pnpm tolgee:push --force-mode OVERRIDE` (base `en-US` only, no `--remove-other-keys`) on every push to `main` that touches `packages/shared-http-pieces/src/locales/en-US` (and on `workflow_dispatch`), so new and reworded English strings reach Tolgee without a manual push.
 
 ## The `stars` CLI configuration
 
