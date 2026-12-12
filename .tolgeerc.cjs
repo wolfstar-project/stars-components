@@ -2,7 +2,8 @@
  * Tolgee CLI config for Stars Components — Shared HTTP Pieces (project id 33773).
  *
  * Local layout: packages/shared-http-pieces/src/locales/{discordLocale}/{namespace}.json
- * Tolgee tags are shorter (en-US → en, es-ES → es, zh-CN → zh-Hans, …).
+ * Tolgee tags are shorter (es-ES → es, zh-CN → zh-Hans, …); the base language of the
+ * project is `en-US`, as the local folder.
  *
  * Push uses an explicit files list so local folder names ≠ Tolgee tags.
  * Pull stages into `.tolgee-pull/`; `pnpm tolgee:pull` remaps via
@@ -10,7 +11,7 @@
  *
  * The Tolgee project has namespaces disabled; keys live in the default namespace.
  * Locally they remain under `commands/shared.json` (i18next ns). Default script
- * pushes base English only (`pnpm tolgee:push` → `--languages en`).
+ * pushes base English only (`pnpm tolgee:push` → `--languages en-US`).
  *
  * Set TOLGEE_API_KEY (Project API Key or PAT) in the environment — never commit it.
  */
@@ -19,7 +20,7 @@ const { join } = require('node:path');
 
 /** Local directory under packages/shared-http-pieces/src/locales/ → Tolgee language tag. */
 const LOCALE_MAP = {
-	'en-US': 'en',
+	'en-US': 'en-US',
 	'en-GB': 'en-GB',
 	'es-ES': 'es',
 	'es-419': 'es-419',

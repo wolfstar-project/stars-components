@@ -18,7 +18,7 @@
 		"publish": "node scripts/publish.mjs",
 		"publish:snapshot": "node scripts/publish-snapshot.mjs",
 		"tolgee:pull": "tolgee pull && node --experimental-strip-types scripts/tolgee-pull-remap.ts",
-		"tolgee:push": "tolgee push --languages en",
+		"tolgee:push": "tolgee push --languages en-US",
 		"tolgee:remap": "node --experimental-strip-types scripts/tolgee-pull-remap.ts",
 		"tolgee:ensure-languages": "node scripts/tolgee-ensure-languages.mjs"
 	},
