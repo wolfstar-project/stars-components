@@ -22,6 +22,9 @@ permissions: {}
 jobs:
     PushSource:
         name: 🌐 Push English source strings to Tolgee
+        # `workflow_dispatch` can run from any branch, and `OVERRIDE` would put that branch's English
+        # over what translators see on Tolgee: only `main` is the source of truth.
+        if: github.ref == 'refs/heads/main'
         runs-on: ubuntu-26.04-arm
         timeout-minutes: 15
         permissions:
