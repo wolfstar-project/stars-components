@@ -1,4 +1,4 @@
-import { container, Store } from '@sapphire/pieces';
+import { Store } from '@sapphire/pieces';
 import { Result } from '@sapphire/result';
 import type { Awaitable } from '@sapphire/utilities';
 import {
@@ -51,7 +51,7 @@ export class CommandStore extends Store<Command, 'commands'> {
 	): Promise<ServerResponse> {
 		const command = this.router.get(interaction);
 		if (!command) {
-			container.client.emit(Events.CommandNameUnknown, interaction, response);
+			this.container.client.emit(Events.CommandNameUnknown, interaction, response);
 			response.statusCode = HttpCodes.NotImplemented;
 			return response.end(ErrorMessages.UnknownCommandName);
 		}
@@ -59,18 +59,18 @@ export class CommandStore extends Store<Command, 'commands'> {
 		const context = { command, interaction, response };
 		const method = this.#routeCommandMethodName(command, interaction.data);
 		if (!method) {
-			container.client.emit(Events.CommandMethodUnknown, context);
+			this.container.client.emit(Events.CommandMethodUnknown, context);
 			response.statusCode = HttpCodes.NotImplemented;
 			return response.end(ErrorMessages.UnknownCommandHandler);
 		}
 
 		const kind = interaction.data.type === ApplicationCommandType.ChatInput ? 'chatInput' : 'contextMenu';
-		if (kind === 'chatInput') container.client.emit(Events.PreChatInputCommandRun, context);
-		else container.client.emit(Events.PreContextMenuCommandRun, context);
+		if (kind === 'chatInput') this.container.client.emit(Events.PreChatInputCommandRun, context);
+		else this.container.client.emit(Events.PreContextMenuCommandRun, context);
 
 		const checked = await Result.fromAsync(async () => {
-			const commandInteraction = makeInteraction(response, interaction);
-			const preconditions = await runPreconditions(command, kind, commandInteraction);
+			const commandInteraction = makeInteraction(response, interaction, this.container.client);
+			const preconditions = await runPreconditions(command, kind, commandInteraction, this.container.stores.get('preconditions'));
 			// Rethrown so that a denial takes the same route as a `UserError` thrown by the command itself.
 			if (preconditions.isErr()) throw preconditions.unwrapErr();
 
@@ -80,21 +80,21 @@ export class CommandStore extends Store<Command, 'commands'> {
 		if (checked.isErr()) {
 			const error = checked.unwrapErr();
 			this.#emitCommandFailure(error, context);
-			handleError(response, error);
-			container.client.emit(Events.CommandFinish, context);
+			handleError(response, error, this.container.client);
+			this.container.client.emit(Events.CommandFinish, context);
 			return response;
 		}
 
-		if (kind === 'chatInput') container.client.emit(Events.ChatInputCommandAccepted, context);
-		else container.client.emit(Events.ContextMenuCommandAccepted, context);
+		if (kind === 'chatInput') this.container.client.emit(Events.ChatInputCommandAccepted, context);
+		else this.container.client.emit(Events.ContextMenuCommandAccepted, context);
 
-		container.client.emit(Events.CommandRun, context);
+		this.container.client.emit(Events.CommandRun, context);
 		const result = await Result.fromAsync(() => this.#runCommandMethod(command, method, checked.unwrap()));
 		result
-			.inspect((value) => container.client.emit(Events.CommandSuccess, context, value))
-			.inspectErr((error) => (this.#emitCommandFailure(error, context), handleError(response, error)));
+			.inspect((value) => this.container.client.emit(Events.CommandSuccess, context, value))
+			.inspectErr((error) => (this.#emitCommandFailure(error, context), handleError(response, error, this.container.client)));
 
-		container.client.emit(Events.CommandFinish, context);
+		this.container.client.emit(Events.CommandFinish, context);
 		return response;
 	}
 
@@ -111,14 +111,14 @@ export class CommandStore extends Store<Command, 'commands'> {
 		interaction: APIApplicationCommandAutocompleteInteraction
 	): Promise<ServerResponse> {
 		if (!interaction.data?.name) {
-			container.client.emit(Events.CommandNameMissing, interaction, response);
+			this.container.client.emit(Events.CommandNameMissing, interaction, response);
 			response.statusCode = HttpCodes.BadRequest;
 			return response.end(ErrorMessages.MissingCommandName);
 		}
 
 		const command = this.router.getChatInput(interaction.data.name);
 		if (!command) {
-			container.client.emit(Events.CommandNameUnknown, interaction, response);
+			this.container.client.emit(Events.CommandNameUnknown, interaction, response);
 			response.statusCode = HttpCodes.NotImplemented;
 			return response.end(ErrorMessages.UnknownCommandName);
 		}
@@ -127,8 +127,13 @@ export class CommandStore extends Store<Command, 'commands'> {
 		const options = transformAutocompleteInteraction(interaction.data.resolved ?? {}, interaction.data.options);
 
 		const checked = await Result.fromAsync(async () => {
-			const autocompleteInteraction = makeInteraction(response, interaction);
-			const preconditions = await runPreconditions(command, 'autocomplete', autocompleteInteraction);
+			const autocompleteInteraction = makeInteraction(response, interaction, this.container.client);
+			const preconditions = await runPreconditions(
+				command,
+				'autocomplete',
+				autocompleteInteraction,
+				this.container.stores.get('preconditions')
+			);
 			if (preconditions.isErr()) throw preconditions.unwrapErr();
 
 			return autocompleteInteraction;
@@ -136,18 +141,18 @@ export class CommandStore extends Store<Command, 'commands'> {
 
 		if (checked.isErr()) {
 			this.#emitAutocompleteFailure(checked.unwrapErr(), context, response);
-			container.client.emit(Events.AutocompleteFinish, context);
+			this.container.client.emit(Events.AutocompleteFinish, context);
 			return response;
 		}
 
-		container.client.emit(Events.AutocompleteAccepted, context);
-		container.client.emit(Events.AutocompleteRun, context);
+		this.container.client.emit(Events.AutocompleteAccepted, context);
+		this.container.client.emit(Events.AutocompleteRun, context);
 		const result = await Result.fromAsync(() => command.autocompleteRun(checked.unwrap(), options));
 		result
-			.inspect((value) => container.client.emit(Events.AutocompleteSuccess, context, value))
+			.inspect((value) => this.container.client.emit(Events.AutocompleteSuccess, context, value))
 			.inspectErr((error) => this.#emitAutocompleteFailure(error, context, response));
 
-		container.client.emit(Events.AutocompleteFinish, context);
+		this.container.client.emit(Events.AutocompleteFinish, context);
 		return response;
 	}
 
@@ -160,9 +165,9 @@ export class CommandStore extends Store<Command, 'commands'> {
 	 * @param response - The server response object.
 	 */
 	#emitAutocompleteFailure(error: unknown, context: ClientEventAutocompleteContext, response: ServerResponse): void {
-		if (isUserError(error)) container.client.emit(Events.AutocompleteDenied, error, context);
-		else container.client.emit(Events.AutocompleteError, error, context);
-		handleError(response, error);
+		if (isUserError(error)) this.container.client.emit(Events.AutocompleteDenied, error, context);
+		else this.container.client.emit(Events.AutocompleteError, error, context);
+		handleError(response, error, this.container.client);
 	}
 
 	/**
@@ -173,11 +178,11 @@ export class CommandStore extends Store<Command, 'commands'> {
 	 */
 	#emitCommandFailure(error: unknown, context: ClientEventCommandContext): void {
 		if (!isUserError(error)) {
-			container.client.emit(Events.CommandError, error, context);
+			this.container.client.emit(Events.CommandError, error, context);
 		} else if (context.interaction.data.type === ApplicationCommandType.ChatInput) {
-			container.client.emit(Events.ChatInputCommandDenied, error, context);
+			this.container.client.emit(Events.ChatInputCommandDenied, error, context);
 		} else {
-			container.client.emit(Events.ContextMenuCommandDenied, error, context);
+			this.container.client.emit(Events.ContextMenuCommandDenied, error, context);
 		}
 	}
 

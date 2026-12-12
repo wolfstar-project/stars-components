@@ -1,4 +1,3 @@
-import { container } from '@sapphire/pieces';
 import {
 	InteractionResponseType,
 	Routes,
@@ -105,7 +104,7 @@ export abstract class MessageComponentInteraction<T extends MessageComponentInte
 	 */
 	public async followup({ files, ...body }: FollowupOptions): AsyncDiscordResult<Message<this>> {
 		const result = await resultFromDiscord(
-			container.rest.post(Routes.webhook(this.applicationId, this.token), {
+			this.rest.post(Routes.webhook(this.applicationId, this.token), {
 				body,
 				files,
 				auth: false

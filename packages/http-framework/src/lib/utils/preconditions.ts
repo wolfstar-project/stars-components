@@ -1,4 +1,3 @@
-import { container } from '@sapphire/pieces';
 import { Result } from '@sapphire/result';
 import type { Awaitable } from '@sapphire/utilities';
 import { Identifiers } from '../errors/Identifiers.js';
@@ -6,6 +5,8 @@ import { UserError } from '../errors/UserError.js';
 import type { Command } from '../structures/Command.js';
 import type { InteractionHandler } from '../structures/InteractionHandler.js';
 import type { Precondition } from '../structures/Precondition.js';
+import type { PreconditionStore } from '../structures/PreconditionStore.js';
+import { storeContainer } from './piece-container.js';
 
 /**
  * What a precondition returns: `Result.ok()` to let the command run, or a `Result.err(error)` with a
@@ -253,21 +254,24 @@ function checkPrecondition(
  * @param target The command or interaction handler being run.
  * @param kind What is being run.
  * @param interaction The interaction being handled.
+ * @param store The preconditions store to read: the one of the client that received the interaction. Defaults to the
+ * store of the container `target` was loaded into.
  * @returns The first `Err`, or `Result.ok()` when every precondition lets it run.
  * @since 6.3.0
  */
 export async function runPreconditions(
 	target: PreconditionTarget,
 	kind: PreconditionKind,
-	interaction: PreconditionInteraction
+	interaction: PreconditionInteraction,
+	store: PreconditionStore = storeContainer(target.store).stores.get('preconditions')
 ): Promise<Result<unknown, UserError>> {
-	const global = await container.stores.get('preconditions').run(kind, interaction, target);
+	const global = await store.run(kind, interaction, target);
 	if (global.isErr()) return global;
 
 	const preconditions = (target.options.preconditions ?? []) as PreconditionArrayResolvable<
 		PreconditionFunction<PreconditionInteraction, PreconditionTarget>
 	>;
-	const result = await runArray(preconditions, PreconditionRunCondition.And, PreconditionRunMode.Sequential, kind, interaction, target);
+	const result = await runArray(preconditions, PreconditionRunCondition.And, PreconditionRunMode.Sequential, kind, interaction, target, store);
 	return result ?? Result.ok();
 }
 
@@ -280,14 +284,15 @@ async function runArray(
 	inheritedMode: PreconditionRunMode,
 	kind: PreconditionKind,
 	interaction: PreconditionInteraction,
-	target: PreconditionTarget
+	target: PreconditionTarget,
+	store: PreconditionStore
 ): Promise<Outcome> {
 	const entries = Array.isArray(array) ? array : (array as PreconditionArrayDetails<AnyFunction>).entries;
 	const mode = Array.isArray(array) ? inheritedMode : (array as PreconditionArrayDetails<AnyFunction>).mode;
 	const nested = condition === PreconditionRunCondition.And ? PreconditionRunCondition.Or : PreconditionRunCondition.And;
 
 	const run = (entry: PreconditionEntryResolvable<AnyFunction>): Promise<Outcome> =>
-		isSingle(entry) ? runSingle(entry, kind, interaction, target) : runArray(entry, nested, mode, kind, interaction, target);
+		isSingle(entry) ? runSingle(entry, kind, interaction, target, store) : runArray(entry, nested, mode, kind, interaction, target, store);
 
 	// In parallel mode every entry is started before any result is read, in sequential mode each one waits for the previous.
 	const outcomes = mode === PreconditionRunMode.Parallel ? await Promise.all(entries.map(run)) : null;
@@ -320,12 +325,13 @@ async function runSingle(
 	entry: PreconditionResolvable<AnyFunction>,
 	kind: PreconditionKind,
 	interaction: PreconditionInteraction,
-	target: PreconditionTarget
+	target: PreconditionTarget,
+	store: PreconditionStore
 ): Promise<Outcome> {
 	if (typeof entry === 'function') return kind === 'autocomplete' ? null : entry(interaction, target);
 
 	const name = typeof entry === 'string' ? entry : entry.name;
-	const precondition = container.stores.get('preconditions').get(name);
+	const precondition = store.get(name);
 	if (!precondition) {
 		return Result.err(
 			new UserError({ identifier: Identifiers.PreconditionUnavailable, message: `The precondition "${name}" is not available.` })

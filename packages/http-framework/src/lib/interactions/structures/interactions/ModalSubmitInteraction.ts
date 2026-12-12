@@ -1,4 +1,3 @@
-import { container } from '@sapphire/pieces';
 import { ModalInteractionOptionResolver } from '@wolfstar/discord-utilities';
 import { InteractionResponseType, Routes, type APIModalSubmitInteraction, type RESTPostAPIInteractionFollowupResult } from 'discord-api-types/v10';
 import type { AsyncDiscordResult } from '../../utils/util-types.js';
@@ -95,7 +94,7 @@ export class ModalSubmitInteraction extends BaseInteraction<ModalSubmitInteracti
 	 */
 	public async followup({ files, ...body }: FollowupOptions): AsyncDiscordResult<Message<this>> {
 		const result = await resultFromDiscord(
-			container.rest.post(Routes.webhook(this.applicationId, this.token), {
+			this.rest.post(Routes.webhook(this.applicationId, this.token), {
 				body,
 				files,
 				auth: false

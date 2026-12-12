@@ -11,21 +11,51 @@ import {
 	type RESTGetAPIChannelResult,
 	type RESTGetAPIGuildResult
 } from 'discord-api-types/v10';
+import type { REST } from '@discordjs/rest';
 import type { ServerResponse } from 'node:http';
+import type { Client } from '../../../../Client.js';
 import { HttpCodes } from '../../../../api/HttpCodes.js';
 import type { DiscordResult } from '../../../utils/util-types.js';
 import { resultFromDiscord } from '../../../utils/util.js';
-import { Data, Response } from '../../common/symbols.js';
+import { Data, Owner, Response } from '../../common/symbols.js';
 
 export type BaseInteractionType = Exclude<APIInteraction, APIPingInteraction>;
 
 export abstract class BaseInteraction<T extends BaseInteractionType = BaseInteractionType> {
 	protected readonly [Data]: T;
 	protected readonly [Response]: ServerResponse;
+	protected readonly [Owner]: Client | null;
 
-	public constructor(response: ServerResponse, data: T) {
+	/**
+	 * @param response The HTTP response the interaction is answered through.
+	 * @param data The raw interaction payload.
+	 * @param client The client that received the interaction. The framework always passes it, so an isolated client's
+	 * interactions reply and fetch with that client's credentials. When omitted, {@link client} and {@link rest} read
+	 * the global `container`.
+	 */
+	public constructor(response: ServerResponse, data: T, client?: Client) {
 		this[Data] = data;
 		this[Response] = response;
+		this[Owner] = client ?? null;
+	}
+
+	/**
+	 * The client that received the interaction, or `container.client` when the interaction was built without one.
+	 *
+	 * @since 7.1.0
+	 */
+	public get client(): Client {
+		return this[Owner] ?? container.client;
+	}
+
+	/**
+	 * The REST instance of the client that received the interaction, holding that application's token. Follow-ups,
+	 * message edits and fetches go through it.
+	 *
+	 * @since 7.1.0
+	 */
+	public get rest(): REST {
+		return this[Owner]?.rest ?? container.rest;
 	}
 
 	public get replied() {
@@ -242,7 +272,7 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 	 */
 	public async fetchChannel(): Promise<Result.Err<Error> | DiscordResult<APIChannel>> {
 		if (isNullishOrEmpty(this.channel)) return err(new Error('The interaction was not sent from a channel'));
-		return resultFromDiscord(container.rest.get(Routes.channel(this.channel.id)) as Promise<RESTGetAPIChannelResult>);
+		return resultFromDiscord(this.rest.get(Routes.channel(this.channel.id)) as Promise<RESTGetAPIChannelResult>);
 	}
 
 	/**
@@ -252,7 +282,7 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 	 */
 	public async fetchGuild(): Promise<Result.Err<Error> | DiscordResult<APIGuild>> {
 		if (isNullishOrEmpty(this.guildId)) return err(new Error('The interaction was not sent from a guild'));
-		return resultFromDiscord(container.rest.get(Routes.guild(this.guildId)) as Promise<RESTGetAPIGuildResult>);
+		return resultFromDiscord(this.rest.get(Routes.guild(this.guildId)) as Promise<RESTGetAPIGuildResult>);
 	}
 
 	protected _sendReply(data: NonNullObject) {

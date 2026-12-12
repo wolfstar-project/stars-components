@@ -1,5 +1,4 @@
 import { Collection } from '@discordjs/collection';
-import { container } from '@sapphire/pieces';
 import { isFunction } from '@sapphire/utilities';
 import {
 	ApplicationCommandOptionType,
@@ -30,9 +29,9 @@ export class CommandRouter<Options extends Command.Options = Command.Options> {
 	public constructor(command: Command<Options>) {
 		this.#command = command;
 
-		const entry = container.applicationCommandRegistry.get(command.constructor as typeof Command<Options>);
+		const entry = command.container.applicationCommandRegistry.get(command.constructor as typeof Command<Options>);
 		if (entry === null) {
-			container.logger.warn(`CommandRouter: No entry found for command '${command.name}'`);
+			command.container.logger.warn(`CommandRouter: No entry found for command '${command.name}'`);
 		} else {
 			this.#populateChatInputRouter(entry.chatInput);
 			this.#populateContextMenuRouter(entry.contextMenu);

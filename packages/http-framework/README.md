@@ -217,6 +217,43 @@ export default {
 This is what `@wolfstar/cli`'s `experimental.enableNitro` uses under the hood: the generated Nitro server entry calls
 `client.fetch(request)` directly instead of `listen()`, so `node:http` is swapped for whatever preset Nitro targets.
 
+#### Several applications in one process
+
+By default every `Client` writes the global `container`: `container.client`, `container.rest`, the stores and the
+application command registry belong to the last client created. To serve several Discord applications from one
+process, give each one `isolated: true`. An isolated client gets a container of its own (`client.container`), which
+inherits from the global one and holds that client's REST instance and token, logger, stores and registry:
+
+- Its pieces are separate. Load them into the client itself, with a directory per application or with
+  `client.container.stores.loadPiece(...)`. Two applications can define commands with the same name.
+- Its interactions reply, follow up and fetch with its own token (`interaction.client`, `interaction.rest`).
+- `client.registry` pushes and synchronizes only the commands loaded into that client, under its own application ID.
+- Inside a piece, `this.container` is the client's container. Read it instead of the imported `container`, which still
+  holds the default client.
+- `client.destroy()` stops the client and unloads its pieces. The other clients keep working.
+
+`ClientManager` routes each path to one client. Each client checks the signature with its own public key, so a request
+signed for one application and sent to another application's path gets `401`:
+
+```typescript
+import { Client, ClientManager } from '@wolfstar/http-framework';
+
+const alpha = new Client({ isolated: true, discordToken: process.env.ALPHA_TOKEN, discordPublicKey: process.env.ALPHA_KEY });
+const beta = new Client({ isolated: true, discordToken: process.env.BETA_TOKEN, discordPublicKey: process.env.BETA_KEY });
+await alpha.load({ baseUserDirectory: new URL('alpha/', import.meta.url) });
+await beta.load({ baseUserDirectory: new URL('beta/', import.meta.url) });
+
+const manager = new ClientManager({ routes: { '/alpha': alpha, '/beta': beta } });
+await manager.listen({ port: 3000 }); // or `export default { fetch: (request) => manager.fetch(request) }`
+```
+
+`manager.set(path, client)` replaces one application's client and destroys the old one. `manager.remove(path)` stops
+routing a path and destroys its client. The routes are static: there is no discovery of applications, and Gateway
+sharding across applications is not covered. Like `Client#fetch`, the manager does not run `postListen` hooks nor the
+`commands.register: 'on-start'` registration, so call `client.registry.sync()` for each client after loading it.
+Plugins registered with `Client.use` run for every client; use `ClientOptions.plugins` for one client, and read the
+`client` a hook receives instead of `container`.
+
 ### Logger
 
 The framework ships a minimal logger, available as `container.logger` (and as `client.logger`) as soon as

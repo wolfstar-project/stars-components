@@ -1,5 +1,5 @@
 import { REST, type RESTOptions } from '@discordjs/rest';
-import { container } from '@sapphire/pieces';
+import { container, type Container } from '@sapphire/pieces';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import { AsyncEventEmitter } from '@vladfrangu/async_event_emitter';
 import { InteractionType, type APIInteraction, type APIPrimaryEntryPointCommandInteraction } from 'discord-api-types/v10';
@@ -20,6 +20,7 @@ import { ListenerStore } from './structures/ListenerStore.js';
 import { PreconditionStore } from './structures/PreconditionStore.js';
 import { PluginHook } from './types/Enums.js';
 import { ErrorMessages, Payloads } from './utils/constants.js';
+import { createIsolatedContainer } from './utils/isolation.js';
 import { FetchServerResponse, toIncomingMessage } from './utils/fetch-bridge.js';
 import { LogLevel, type ILogger } from './utils/logger/ILogger.js';
 import { Logger } from './utils/logger/Logger.js';
@@ -52,6 +53,15 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 	 */
 	public readonly logger: ILogger;
 
+	/**
+	 * The container this client reads and writes: the global `container` by default, or, when
+	 * {@link ClientOptions.isolated} is set, a container of its own that inherits from the global one and holds this
+	 * client's `client`, `rest`, `logger`, `stores` and `applicationCommandRegistry`.
+	 *
+	 * @since 7.1.0
+	 */
+	public readonly container: Container;
+
 	public readonly id: string;
 	public readonly options: ClientOptions;
 	public readonly bodySizeLimit: number;
@@ -71,6 +81,7 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 		// observe secrets for the lifetime of the client.
 		this.options = { ...options, discordToken: undefined, discordPublicKey: undefined };
 		this.#pluginEntries = toPluginEntries(options.plugins);
+		this.container = options.isolated ? createIsolatedContainer(this, container.logger) : container;
 
 		for (const plugin of Client.plugins.applicable(
 			PluginHook.PreGenericsInitialization,
@@ -85,7 +96,7 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 		// Resolve the logger right after the pre-generics hooks so plugins registering an `ILogger` through
 		// `options.logger.instance` are honoured, and every later hook already sees the final `container.logger`.
 		this.logger = this.options.logger?.instance ?? new Logger(this.options.logger?.level ?? LogLevel.Info);
-		container.logger = this.logger;
+		this.container.logger = this.logger;
 
 		for (const plugin of Client.plugins.applicable(PluginHook.PreInitialization, this.options, this.#pluginEntries, this.#applyDecisions)) {
 			plugin.run(this, this.options);
@@ -99,18 +110,18 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 		if (!discordPublicKey) throw new Error('The discordPublicKey cannot be empty');
 		this.#discordPublicKey = discordPublicKey;
 
-		container.rest = new REST(options.restOptions);
+		this.container.rest = new REST(options.restOptions);
 		const token = options.discordToken ?? process.env.DISCORD_TOKEN;
 		if (!token) throw new Error('The discordToken cannot be empty');
 
 		this.id = options.clientId ?? process.env.DISCORD_CLIENT_ID ?? Buffer.from(token.split('.')[0], 'base64').toString();
 
-		container.client = this;
-		container.rest.setToken(token);
-		container.idParser ??= new StringIdParser();
-		container.applicationCommandRegistry.setup({
+		this.container.client = this;
+		this.container.rest.setToken(token);
+		this.container.idParser ??= new StringIdParser();
+		this.container.applicationCommandRegistry.setup({
 			clientId: this.id,
-			rest: container.rest,
+			rest: this.container.rest,
 			authPrefix: options.authPrefix
 		});
 
@@ -145,8 +156,26 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 	 * @since 2.0.0
 	 * @returns The application command registry.
 	 */
-	public get registry() {
-		return container.applicationCommandRegistry;
+	public get registry(): ApplicationCommandRegistry {
+		return this.container.applicationCommandRegistry;
+	}
+
+	/**
+	 * The REST instance holding this client's token.
+	 *
+	 * @since 7.1.0
+	 */
+	public get rest(): REST {
+		return this.container.rest;
+	}
+
+	/**
+	 * Whether this client has a container of its own, see {@link ClientOptions.isolated}.
+	 *
+	 * @since 7.1.0
+	 */
+	public get isolated(): boolean {
+		return this.container !== container;
 	}
 
 	/**
@@ -161,14 +190,34 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 
 		// Register the user directory if not null:
 		if (options.baseUserDirectory !== null) {
-			container.stores.registerPath(options.baseUserDirectory);
+			this.container.stores.registerPath(options.baseUserDirectory);
 		}
 
-		await container.stores.load();
+		await this.container.stores.load();
 
 		if (this.options.hmr && (this.options.hmr.enabled ?? true)) {
-			this.hmr = new HotModuleReloader(this.options.hmr);
+			this.hmr = new HotModuleReloader(this.options.hmr, this.container);
 			await this.hmr.start();
+		}
+	}
+
+	/**
+	 * Stops this client: closes the server {@link Client#listen} opened, stops the {@link HotModuleReloader} and, for an
+	 * isolated client, unloads every piece from its own stores. Other clients, and the global stores of a client that
+	 * is not isolated, are left untouched.
+	 *
+	 * @since 7.1.0
+	 */
+	public async destroy(): Promise<void> {
+		await this.hmr?.stop();
+		this.hmr = null;
+
+		if (this.server?.listening) {
+			await new Promise<void>((resolve, reject) => this.server.close((error) => (error ? reject(error) : resolve())));
+		}
+
+		if (this.isolated) {
+			await Promise.all(this.container.stores.map((store) => store.unloadAll()));
 		}
 	}
 
@@ -249,7 +298,7 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 			return response.end(ErrorMessages.MissingSignatureInformation);
 		}
 
-		const result = await getSafeTextBody(request);
+		const result = await getSafeTextBody(request, this.bodySizeLimit);
 		if (result.isErr()) {
 			response.statusCode = HttpCodes.BadRequest;
 			return response.end(result.unwrapErr());
@@ -276,12 +325,12 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 
 		switch (interaction.type) {
 			case InteractionType.ApplicationCommand:
-				return container.stores.get('commands').runApplicationCommand(response, interaction);
+				return this.container.stores.get('commands').runApplicationCommand(response, interaction);
 			case InteractionType.ApplicationCommandAutocomplete:
-				return container.stores.get('commands').runApplicationCommandAutocomplete(response, interaction);
+				return this.container.stores.get('commands').runApplicationCommandAutocomplete(response, interaction);
 			case InteractionType.MessageComponent:
 			case InteractionType.ModalSubmit:
-				return container.stores.get('interaction-handlers').runHandler(response, interaction);
+				return this.container.stores.get('interaction-handlers').runHandler(response, interaction);
 			default: {
 				response.statusCode = HttpCodes.NotImplemented;
 				return response.end(ErrorMessages.UnknownInteractionType);
@@ -301,6 +350,22 @@ export interface ClientOptions {
 	 * Bots using fetch instead of listen can call `registry.sync()` after loading their pieces.
 	 */
 	commands?: ClientCommandOptions;
+
+	/**
+	 * Whether this client gets a container of its own instead of the global `container`: its own REST instance and
+	 * token, logger, command, interaction handler, listener and precondition stores, and application command registry.
+	 * Several isolated clients can then serve different Discord applications in one process, with overlapping command
+	 * names, see {@link ClientManager}.
+	 *
+	 * Pieces must be loaded into the client itself: give {@link LoadOptions.baseUserDirectory} a directory per client,
+	 * or register them with `client.container.stores.loadPiece(...)`. Pieces and plugins should read
+	 * `this.container` (or the `client` a hook receives) rather than the imported `container`, which still holds
+	 * the default client.
+	 *
+	 * @default false
+	 * @since 7.1.0
+	 */
+	isolated?: boolean;
 
 	/**
 	 * Plugins that apply to this client only, next to the ones registered globally with {@link Client.use}.
