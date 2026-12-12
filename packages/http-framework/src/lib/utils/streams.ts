@@ -8,10 +8,14 @@ import { ErrorMessages } from './constants.js';
 /**
  * Safely reads the {@link IncomingMessage incoming message}'s body as a string.
  * @param request The incoming message to get the data from.
+ * @param bodySizeLimit The largest body accepted, in bytes. Defaults to `container.client.bodySizeLimit`.
  * @returns The string, if it's within the body size limit.
  */
-export async function getSafeTextBody(request: IncomingMessage): Promise<Result.Err<string> | Result.Ok<string>> {
-	let limit = container.client.bodySizeLimit;
+export async function getSafeTextBody(
+	request: IncomingMessage,
+	bodySizeLimit: number = container.client.bodySizeLimit
+): Promise<Result.Err<string> | Result.Ok<string>> {
+	let limit = bodySizeLimit;
 
 	// Validate the Content-Length header:
 	if (!isNullishOrEmpty(request.headers['content-length'])) {

@@ -1,7 +1,7 @@
 import { Collection } from '@discordjs/collection';
 import type { REST, RequestData, RouteLike } from '@discordjs/rest';
 import type { JSONEncodable } from '@discordjs/util';
-import { container } from '@sapphire/pieces';
+import { container, type Container } from '@sapphire/pieces';
 import {
 	ApplicationCommandType,
 	type APIApplicationCommand,
@@ -20,21 +20,52 @@ import { commandSyncBody, matchesCommand } from './command-sync.js';
 
 export type RequestAuthPrefix = RequestData['authPrefix'];
 
+type CommandClass = typeof Command<Command.Options>;
+
+/**
+ * Every command class's entry, keyed by class. Decorators and `registerApplicationCommands` write here at class
+ * definition (or construction) time, before anything knows which client will load the command, so the entries are
+ * shared and each registry only selects the ones it owns.
+ */
+const commandEntries = new Collection<CommandClass, ApplicationCommandRegistryEntry>();
+
+/** How many isolated registries hold each class, so the global registry leaves those classes out. */
+const isolatedOwners = new Map<CommandClass, number>();
+
 /**
  * Represents a registry for application commands.
  *
- * @remarks This registry is globally available through {@linkcode container.applicationCommandRegistry}.
+ * @remarks The default registry is globally available through {@linkcode container.applicationCommandRegistry}. An
+ * isolated {@link Client} has its own (`client.registry`), which only holds the commands loaded into that client's
+ * store and pushes them with that client's credentials.
  * @since 2.0.0
  */
 export class ApplicationCommandRegistry implements JSONEncodable<ApplicationCommandRegistryEntry.Command[]> {
-	#entries = new Collection<typeof Command<Command.Options>, ApplicationCommandRegistryEntry>();
+	readonly #context: Container | null;
+	readonly #owned = new Set<CommandClass>();
 	#rest: REST | null = null;
 	#clientId: Snowflake | null = null;
 	#authPrefix: RequestAuthPrefix = 'Bot';
 	#syncPromise: Promise<ApplicationCommandRegistry.SyncResult> | null = null;
 
+	/**
+	 * @param context The container of an isolated client. Leave it out for the global registry.
+	 */
+	public constructor(context?: Container) {
+		this.#context = context === undefined || context === container ? null : context;
+	}
+
+	/**
+	 * Whether this registry belongs to an isolated client.
+	 *
+	 * @since 7.1.0
+	 */
+	public get isolated(): boolean {
+		return this.#context !== null;
+	}
+
 	public get store() {
-		return container.stores.get('commands');
+		return (this.#context ?? container).stores.get('commands');
 	}
 
 	/**
@@ -60,7 +91,7 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	 * @returns The {@linkcode ApplicationCommandRegistryEntry} associated with the command class, or null if not found.
 	 */
 	public get<Options extends Command.Options>(target: typeof Command<Options>): ApplicationCommandRegistryEntry | null {
-		return this.#entries.get(target) ?? null;
+		return commandEntries.get(target) ?? null;
 	}
 
 	/**
@@ -72,7 +103,31 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	 * @returns True if the command was successfully deleted, false otherwise.
 	 */
 	public delete<Options extends Command.Options>(target: typeof Command<Options>): boolean {
-		return this.#entries.delete(target);
+		if (this.#context === null) return commandEntries.delete(target);
+		if (!this.#owned.delete(target)) return false;
+
+		// The same class can be loaded into several isolated clients: drop its entry when the last one unloads it.
+		const owners = (isolatedOwners.get(target) ?? 1) - 1;
+		if (owners > 0) {
+			isolatedOwners.set(target, owners);
+		} else {
+			isolatedOwners.delete(target);
+			commandEntries.delete(target);
+		}
+		return true;
+	}
+
+	/**
+	 * Marks a command class as loaded into this registry's store. Only an isolated registry keeps track: the global
+	 * registry holds every class that no isolated registry claimed.
+	 *
+	 * @since 7.1.0
+	 * @param target The command class that was loaded.
+	 */
+	public track<Options extends Command.Options>(target: typeof Command<Options>): void {
+		if (this.#context === null || this.#owned.has(target)) return;
+		this.#owned.add(target);
+		isolatedOwners.set(target, (isolatedOwners.get(target) ?? 0) + 1);
 	}
 
 	/**
@@ -84,7 +139,7 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	 * @returns The application command registry entry for the command.
 	 */
 	public ensure<Options extends Command.Options>(target: typeof Command<Options>): ApplicationCommandRegistryEntry {
-		return this.#entries.ensure(target, () => new ApplicationCommandRegistryEntry());
+		return commandEntries.ensure(target, () => new ApplicationCommandRegistryEntry());
 	}
 
 	/**
@@ -94,7 +149,9 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	 * @returns An array of Command objects in JSON format.
 	 */
 	public toJSON(): ApplicationCommandRegistryEntry.Command[] {
-		return this.#entries.map((entry) => entry.toJSON()).flat(1);
+		return this.#entries()
+			.map((entry) => entry.toJSON())
+			.flat(1);
 	}
 
 	/**
@@ -107,7 +164,7 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	 */
 	public loadCommands(baseUserDirectory?: string | URL | null) {
 		if (baseUserDirectory !== null) {
-			container.stores.registerPath(baseUserDirectory);
+			(this.#context ?? container).stores.registerPath(baseUserDirectory);
 		}
 
 		return this.store.loadAll();
@@ -121,7 +178,7 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	 */
 	public getLoadedChatInputCommands() {
 		const collection = new Collection<string, ApplicationCommandRegistryEntry>();
-		for (const registryEntry of this.#entries.values()) {
+		for (const registryEntry of this.#entries().values()) {
 			if (registryEntry.chatInput) collection.set(registryEntry.chatInput.toJSON().name, registryEntry);
 		}
 
@@ -136,7 +193,7 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	 */
 	public getLoadedContextMenuCommands() {
 		const collection = new Collection<string, ApplicationCommandRegistryEntry>();
-		for (const registryEntry of this.#entries.values()) {
+		for (const registryEntry of this.#entries().values()) {
 			for (const entry of registryEntry.contextMenu) {
 				collection.set(entry.toJSON().name, registryEntry);
 			}
@@ -152,7 +209,7 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	 * @returns An array of loaded global commands.
 	 */
 	public getLoadedGlobalCommands(): ApplicationCommandRegistryEntry.Command[] {
-		return this.#entries
+		return this.#entries()
 			.filter((_, command) => !restrictedGuildIdRegistry.get(command)?.length)
 			.map((entry) => entry.toJSON())
 			.flat(1);
@@ -170,7 +227,7 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 		for (const [command, guildIds] of restrictedGuildIdRegistry) {
 			if (guildIds.length === 0) continue;
 
-			const entry = this.#entries.get(command);
+			const entry = this.#owns(command) ? commandEntries.get(command) : undefined;
 			if (!entry) continue;
 
 			const commands = entry.toJSON();
@@ -304,13 +361,25 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 		const summary = `${result.created} created, ${result.updated} updated, ${result.removed} removed`;
 		if (errors.length > 0) {
 			const operation = options.onConflict === 'log' ? 'differences detected; no changes written' : 'partial synchronization';
-			container.logger.warn(`Commands: ${operation} (${summary}, ${result.unchanged} unchanged); ${errors.length} scopes failed`);
+			this.#logger.warn(`Commands: ${operation} (${summary}, ${result.unchanged} unchanged); ${errors.length} scopes failed`);
 			throw new AggregateError(errors, 'Command synchronization failed in one or more scopes');
 		}
-		if (changes === 0) container.logger.info(`Commands: ${result.unchanged} up to date`);
-		else if (options.onConflict === 'log') container.logger.warn(`Commands: differences detected (${summary}); no changes written`);
-		else container.logger.info(`Commands: ${summary}`);
+		if (changes === 0) this.#logger.info(`Commands: ${result.unchanged} up to date`);
+		else if (options.onConflict === 'log') this.#logger.warn(`Commands: differences detected (${summary}); no changes written`);
+		else this.#logger.info(`Commands: ${summary}`);
 		return result;
+	}
+
+	get #logger() {
+		return (this.#context ?? container).logger;
+	}
+
+	#owns(target: CommandClass): boolean {
+		return this.#context === null ? !isolatedOwners.has(target) : this.#owned.has(target);
+	}
+
+	#entries(): Collection<CommandClass, ApplicationCommandRegistryEntry> {
+		return commandEntries.filter((_, target) => this.#owns(target));
 	}
 
 	#route(guildId: Snowflake | null, commandId?: Snowflake): RouteLike {

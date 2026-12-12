@@ -1,5 +1,4 @@
 import { makeURLSearchParams } from '@discordjs/rest';
-import { container } from '@sapphire/pieces';
 import { isNullishOrEmpty } from '@sapphire/utilities';
 import type { APIMessage, RESTDeleteAPIInteractionOriginalResponseResult } from 'discord-api-types/v10';
 import {
@@ -40,7 +39,7 @@ export class PartialMessage<I extends BaseInteraction = BaseInteraction> {
 	 */
 	public async get(): AsyncDiscordResult<Message> {
 		const result = await resultFromDiscord(
-			container.rest.get(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
+			this.interaction.rest.get(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
 				auth: false,
 				query: makeURLSearchParams({ thread_id: this.thread?.id })
 			}) as Promise<RESTGetAPIInteractionOriginalResponseResult>
@@ -54,7 +53,7 @@ export class PartialMessage<I extends BaseInteraction = BaseInteraction> {
 	 */
 	public async update({ files, ...body }: UpdateResponseOptions): AsyncDiscordResult<Message> {
 		const result = await resultFromDiscord(
-			container.rest.patch(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
+			this.interaction.rest.patch(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
 				body,
 				files,
 				auth: false,
@@ -69,7 +68,7 @@ export class PartialMessage<I extends BaseInteraction = BaseInteraction> {
 	 */
 	public async delete(): AsyncDiscordResult<this> {
 		const result = await resultFromDiscord(
-			container.rest.delete(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
+			this.interaction.rest.delete(Routes.webhookMessage(this.interaction.applicationId, this.interaction.token, this.id), {
 				auth: false,
 				query: makeURLSearchParams({ thread_id: this.thread?.id })
 			}) as Promise<RESTDeleteAPIInteractionOriginalResponseResult>

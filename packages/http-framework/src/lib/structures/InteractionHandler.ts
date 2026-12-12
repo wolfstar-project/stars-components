@@ -1,6 +1,7 @@
-import { Piece } from '@sapphire/pieces';
+import { Piece, type Container, type Store } from '@sapphire/pieces';
 import type { Interactions } from '../interactions/index.js';
 import type { PreconditionArrayResolvable, PreconditionFunction } from '../utils/preconditions.js';
+import { storeContainer } from '../utils/piece-container.js';
 
 export abstract class InteractionHandler<Options extends InteractionHandler.Options = InteractionHandler.Options> extends Piece<
 	Options,
@@ -8,6 +9,14 @@ export abstract class InteractionHandler<Options extends InteractionHandler.Opti
 > {
 	public constructor(context: InteractionHandler.LoaderContext, options: Options = {} as Options) {
 		super(context, options);
+	}
+
+	/**
+	 * The container of the client this interaction handler was loaded into: an isolated client's own container, or the global
+	 * `container`.
+	 */
+	public override get container(): Container {
+		return storeContainer(this.store as Store<Piece> | undefined);
 	}
 
 	public abstract run(interaction: InteractionHandler.Interaction, customIdValue: unknown): Awaited<unknown>;

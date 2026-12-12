@@ -1,9 +1,10 @@
-import { Piece } from '@sapphire/pieces';
+import { Piece, type Container, type Store } from '@sapphire/pieces';
 import { Result } from '@sapphire/result';
 import { PreconditionError } from '../errors/PreconditionError.js';
 import type { PreconditionContext, PreconditionResult } from '../utils/preconditions.js';
 import type { Command } from './Command.js';
 import type { InteractionHandler } from './InteractionHandler.js';
+import { storeContainer } from '../utils/piece-container.js';
 
 /**
  * A check that runs before a command method does, loaded from the `preconditions` directory into the
@@ -38,6 +39,14 @@ export class Precondition<Options extends Precondition.Options = Precondition.Op
 	public constructor(context: Precondition.LoaderContext, options: Options = {} as Options) {
 		super(context, options);
 		this.position = options.position ?? null;
+	}
+
+	/**
+	 * The container of the client this precondition was loaded into: an isolated client's own container, or the global
+	 * `container`.
+	 */
+	public override get container(): Container {
+		return storeContainer(this.store as Store<Piece> | undefined);
 	}
 
 	/**

@@ -1,10 +1,11 @@
-import { Piece } from '@sapphire/pieces';
+import { Piece, type Container, type Store } from '@sapphire/pieces';
 import type { Awaitable, NonNullObject } from '@sapphire/utilities';
 import type { AutocompleteInteractionArguments, Interactions } from '../interactions/index.js';
 import { CommandRouter } from '../interactions/router/CommandRouter.js';
 import type { ApplicationCommandRegistryEntry } from '../interactions/shared/ApplicationCommandRegistryEntry.js';
 import { CommandRegistry } from '../interactions/shared/CommandRegistry.js';
 import type { PreconditionArrayResolvable } from '../utils/preconditions.js';
+import { storeContainer } from '../utils/piece-container.js';
 
 /**
  * The options a command receives, by the full path of the command (`'ping'`, `'stickyroles add'`,
@@ -37,6 +38,14 @@ export abstract class Command<Options extends Command.Options = Command.Options>
 		super(context, options);
 		this.registerApplicationCommands?.(new CommandRegistry(this.constructor as typeof Command));
 		this.router = new CommandRouter(this);
+	}
+
+	/**
+	 * The container of the client this command was loaded into: an isolated client's own container, or the global
+	 * `container`.
+	 */
+	public override get container(): Container {
+		return storeContainer(this.store as Store<Piece> | undefined);
 	}
 
 	/**

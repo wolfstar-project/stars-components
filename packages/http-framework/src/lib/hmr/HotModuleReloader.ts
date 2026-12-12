@@ -1,4 +1,4 @@
-import { container, type Piece, type Store } from '@sapphire/pieces';
+import { container, type Container, type Piece, type Store } from '@sapphire/pieces';
 import { Result } from '@sapphire/result';
 import type { ChokidarOptions, FSWatcher } from 'chokidar';
 import { relative } from 'node:path';
@@ -26,11 +26,18 @@ export class HotModuleReloader {
 	 */
 	public readonly options: HotModuleReloader.Options;
 
+	readonly #context: Container;
 	#watchers: FSWatcher[] = [];
 	#running = false;
 
-	public constructor(options: HotModuleReloader.Options = {}) {
+	/**
+	 * @param options The reloader options.
+	 * @param context The container whose stores are watched, and whose client and logger are notified. An isolated
+	 * client passes its own; it defaults to the global `container`.
+	 */
+	public constructor(options: HotModuleReloader.Options = {}, context: Container = container) {
 		this.options = options;
+		this.#context = context;
 	}
 
 	/**
@@ -69,7 +76,7 @@ export class HotModuleReloader {
 		const { watch } = await import('chokidar');
 
 		const watchedPaths: string[] = [];
-		for (const store of container.stores.values()) {
+		for (const store of this.#context.stores.values()) {
 			const paths = [...store.paths];
 			if (paths.length === 0) continue;
 
@@ -84,8 +91,8 @@ export class HotModuleReloader {
 
 		this.#running = true;
 
-		if (!silent) container.logger.info(`[HMR]: Enabled, watching ${watchedPaths.length} path(s) for piece changes.`);
-		container.client?.emit(Events.HmrStart, watchedPaths);
+		if (!silent) this.#context.logger.info(`[HMR]: Enabled, watching ${watchedPaths.length} path(s) for piece changes.`);
+		this.#context.client?.emit(Events.HmrStart, watchedPaths);
 
 		return this;
 	}
@@ -105,8 +112,8 @@ export class HotModuleReloader {
 
 		await Promise.all(watchers.map((watcher) => watcher.close()));
 
-		if (!this.options.silent) container.logger.info('[HMR]: Disabled, no longer watching for piece changes.');
-		container.client?.emit(Events.HmrStop);
+		if (!this.options.silent) this.#context.logger.info('[HMR]: Disabled, no longer watching for piece changes.');
+		this.#context.client?.emit(Events.HmrStop);
 	}
 
 	/**
@@ -125,8 +132,8 @@ export class HotModuleReloader {
 			if (piece) {
 				await piece.reload();
 
-				if (!this.options.silent) container.logger.info(`[HMR]: Reloaded '${piece.name}' from the '${store.name}' store.`);
-				container.client?.emit(Events.HmrPieceReloaded, piece, path);
+				if (!this.options.silent) this.#context.logger.info(`[HMR]: Reloaded '${piece.name}' from the '${store.name}' store.`);
+				this.#context.client?.emit(Events.HmrPieceReloaded, piece, path);
 				return;
 			}
 
@@ -137,10 +144,10 @@ export class HotModuleReloader {
 
 			if (!this.options.silent) {
 				const names = pieces.map((entry) => `'${entry.name}'`).join(', ');
-				container.logger.info(`[HMR]: Loaded ${pieces.length} piece(s) into the '${store.name}' store: ${names}.`);
+				this.#context.logger.info(`[HMR]: Loaded ${pieces.length} piece(s) into the '${store.name}' store: ${names}.`);
 			}
 
-			container.client?.emit(Events.HmrPiecesLoaded, pieces, path);
+			this.#context.client?.emit(Events.HmrPiecesLoaded, pieces, path);
 		});
 
 		result.inspectErr((error) => this.handleError(error, path));
@@ -162,8 +169,8 @@ export class HotModuleReloader {
 		const result = await Result.fromAsync(async () => {
 			await piece.unload();
 
-			if (!this.options.silent) container.logger.info(`[HMR]: Unloaded '${piece.name}' from the '${store.name}' store.`);
-			container.client?.emit(Events.HmrPieceUnloaded, piece, path);
+			if (!this.options.silent) this.#context.logger.info(`[HMR]: Unloaded '${piece.name}' from the '${store.name}' store.`);
+			this.#context.client?.emit(Events.HmrPieceUnloaded, piece, path);
 		});
 
 		result.inspectErr((error) => this.handleError(error, path));
@@ -179,8 +186,8 @@ export class HotModuleReloader {
 	 * @param path - The full path of the file that was being processed.
 	 */
 	protected handleError(error: unknown, path: string): void {
-		if (!this.options.silent) container.logger.error(`[HMR]: Failed to process '${path}'.`, error);
-		container.client?.emit(Events.HmrError, error, path);
+		if (!this.options.silent) this.#context.logger.error(`[HMR]: Failed to process '${path}'.`, error);
+		this.#context.client?.emit(Events.HmrError, error, path);
 	}
 }
 

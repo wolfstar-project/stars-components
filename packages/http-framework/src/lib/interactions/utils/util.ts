@@ -10,6 +10,7 @@ import {
 	type APIUserApplicationCommandInteraction
 } from 'discord-api-types/v10';
 import type { ServerResponse } from 'node:http';
+import type { Client } from '../../Client.js';
 import { Events } from '../../ClientEvents.js';
 import { HttpCodes } from '../../api/HttpCodes.js';
 import { ErrorMessages } from '../../utils/constants.js';
@@ -29,17 +30,17 @@ import {
 } from '../structures/interactions/index.js';
 import type { AsyncDiscordResult } from './util-types.js';
 
-export function makeInteraction<T extends BaseInteractionType>(response: ServerResponse, interaction: T): TransformRaw<T>;
-export function makeInteraction(response: ServerResponse, interaction: BaseInteractionType) {
+export function makeInteraction<T extends BaseInteractionType>(response: ServerResponse, interaction: T, client?: Client): TransformRaw<T>;
+export function makeInteraction(response: ServerResponse, interaction: BaseInteractionType, client?: Client) {
 	switch (interaction.type) {
 		case InteractionType.ApplicationCommand: {
 			switch (interaction.data.type) {
 				case ApplicationCommandType.ChatInput:
-					return new ChatInputCommandInteraction(response, interaction as APIChatInputApplicationCommandInteraction);
+					return new ChatInputCommandInteraction(response, interaction as APIChatInputApplicationCommandInteraction, client);
 				case ApplicationCommandType.User:
-					return new UserContextMenuCommandInteraction(response, interaction as APIUserApplicationCommandInteraction);
+					return new UserContextMenuCommandInteraction(response, interaction as APIUserApplicationCommandInteraction, client);
 				case ApplicationCommandType.Message:
-					return new MessageContextMenuCommandInteraction(response, interaction as APIMessageApplicationCommandInteraction);
+					return new MessageContextMenuCommandInteraction(response, interaction as APIMessageApplicationCommandInteraction, client);
 				case ApplicationCommandType.PrimaryEntryPoint:
 					throw new Error('PrimaryEntryPoint is not supported');
 			}
@@ -47,27 +48,32 @@ export function makeInteraction(response: ServerResponse, interaction: BaseInter
 		case InteractionType.MessageComponent:
 			switch (interaction.data.component_type) {
 				case ComponentType.Button:
-					return new MessageComponentButtonInteraction(response, interaction as APIMessageComponentButtonInteraction);
+					return new MessageComponentButtonInteraction(response, interaction as APIMessageComponentButtonInteraction, client);
 				case ComponentType.ChannelSelect:
-					return new MessageComponentChannelSelectInteraction(response, interaction as MessageComponentChannelSelectInteraction.Type);
+					return new MessageComponentChannelSelectInteraction(
+						response,
+						interaction as MessageComponentChannelSelectInteraction.Type,
+						client
+					);
 				case ComponentType.MentionableSelect:
 					return new MessageComponentMentionableSelectInteraction(
 						response,
-						interaction as MessageComponentMentionableSelectInteraction.Type
+						interaction as MessageComponentMentionableSelectInteraction.Type,
+						client
 					);
 				case ComponentType.RoleSelect:
-					return new MessageComponentRoleSelectInteraction(response, interaction as MessageComponentRoleSelectInteraction.Type);
+					return new MessageComponentRoleSelectInteraction(response, interaction as MessageComponentRoleSelectInteraction.Type, client);
 				case ComponentType.StringSelect:
-					return new MessageComponentStringSelectInteraction(response, interaction as MessageComponentStringSelectInteraction.Type);
+					return new MessageComponentStringSelectInteraction(response, interaction as MessageComponentStringSelectInteraction.Type, client);
 				case ComponentType.UserSelect:
-					return new MessageComponentUserSelectInteraction(response, interaction as MessageComponentUserSelectInteraction.Type);
+					return new MessageComponentUserSelectInteraction(response, interaction as MessageComponentUserSelectInteraction.Type, client);
 				default:
 					throw new Error('Unsupported message component interaction');
 			}
 		case InteractionType.ApplicationCommandAutocomplete:
-			return new AutocompleteInteraction(response, interaction);
+			return new AutocompleteInteraction(response, interaction, client);
 		case InteractionType.ModalSubmit:
-			return new ModalSubmitInteraction(response, interaction);
+			return new ModalSubmitInteraction(response, interaction, client);
 	}
 }
 
@@ -107,12 +113,13 @@ export type TransformRaw<T extends BaseInteractionType> = T extends Autocomplete
  * it again would emit an unhandled `ERR_STREAM_WRITE_AFTER_END`.
  * @param response The HTTP request we can response to.
  * @param error The error to handle.
+ * @param client The client that received the interaction. Defaults to `container.client`.
  * @returns The response object.
  */
-export function handleError(response: ServerResponse, error: unknown): ServerResponse {
-	container.client.emit(Events.Error, error);
+export function handleError(response: ServerResponse, error: unknown, client: Client = container.client): ServerResponse {
+	client.emit(Events.Error, error);
 
-	if (!container.client.httpReplyOnError || response.writableEnded || response.closed) return response;
+	if (!client.httpReplyOnError || response.writableEnded || response.closed) return response;
 
 	response.statusCode = HttpCodes.InternalServerError;
 	return response.end(ErrorMessages.InternalError);

@@ -23,6 +23,7 @@ export {
 export type PieceContext = LoaderContext;
 
 export * from './lib/Client.js';
+export * from './lib/ClientManager.js';
 export * from './lib/ClientEvents.js';
 export * from './lib/api/HttpCodes.js';
 export * from './lib/components/IIdParser.js';
@@ -48,3 +49,4 @@ export * from './lib/types/Enums.js';
 export * from './lib/utils/logger/index.js';
 export * from './lib/utils/permissions.js';
 export * from './lib/utils/preconditions.js';
+export { ClientStoreRegistry } from './lib/utils/isolation.js';
