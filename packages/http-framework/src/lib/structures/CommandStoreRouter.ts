@@ -71,26 +71,32 @@ export class CommandStoreRouter {
 	}
 
 	/**
-	 * Removes a chat input mapping.
+	 * Removes a chat input mapping, if it still points to the given command.
 	 *
+	 * @remarks A reload inserts the new command before it unloads the previous one, so by then the mapping already
+	 * points to the new command and must stay.
 	 * @since 2.0.0
 	 * @param name - The name of the mapping to be removed.
+	 * @param command - The command being unloaded.
 	 * @returns True if the mapping was successfully removed, false otherwise.
 	 * @internal
 	 */
-	public removeChatInputMapping(name: string): boolean {
-		return this.#chatInputMappings.delete(name);
+	public removeChatInputMapping(name: string, command: Command): boolean {
+		return this.#chatInputMappings.get(name) === command && this.#chatInputMappings.delete(name);
 	}
 
 	/**
-	 * Removes a context menu mapping.
+	 * Removes a context menu mapping, if it still points to the given command.
 	 *
+	 * @remarks A reload inserts the new command before it unloads the previous one, so by then the mapping already
+	 * points to the new command and must stay.
 	 * @since 2.0.0
 	 * @param name - The name of the mapping to be removed.
+	 * @param command - The command being unloaded.
 	 * @returns True if the mapping was successfully removed, false otherwise.
 	 * @internal
 	 */
-	public removeContextMenuMapping(name: string): boolean {
-		return this.#contextMenuMappings.delete(name);
+	public removeContextMenuMapping(name: string, command: Command): boolean {
+		return this.#contextMenuMappings.get(name) === command && this.#contextMenuMappings.delete(name);
 	}
 }

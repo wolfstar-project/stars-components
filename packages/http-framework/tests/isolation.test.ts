@@ -1,5 +1,9 @@
 import { webcrypto } from 'node:crypto';
+import { once } from 'node:events';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { InteractionResponseType, InteractionType, Routes, type APIChatInputApplicationCommandInteraction } from 'discord-api-types/v10';
 import { Client, ClientManager, Command, container, Events, Listener, Precondition, type ClientOptions } from '../src/index.js';
 import { ChatInputApplicationCommandInteractionData } from './shared.js';
@@ -272,6 +276,19 @@ describe('isolated clients', () => {
 		expect(missing.status).toBe(404);
 	});
 
+	test('GIVEN a command replaced by another of the same name THEN the route points to the new one', async () => {
+		const alpha = await makeApp('850');
+		await loadPing(alpha, 'alpha v1');
+		stubFollowups(alpha);
+
+		// Once the store is loaded, Sapphire inserts the new piece before it unloads the previous one, as a reload does.
+		await alpha.client.container.stores.loadPiece({ store: 'commands', name: 'ping', piece: pingCommand('alpha v2') });
+
+		const response = await alpha.client.fetch(await signedRequest('http://localhost/', alpha.privateKey, interaction('850')));
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ type: InteractionResponseType.ChannelMessageWithSource, data: { content: 'alpha v2' } });
+	});
+
 	test('GIVEN two clients sharing the global container THEN the manager refuses the second one', async () => {
 		const { publicKeyHex } = await generateKeyPair();
 		const first = new Client({ clientId: '900', discordToken: 'a', discordPublicKey: publicKeyHex });
@@ -280,5 +297,114 @@ describe('isolated clients', () => {
 
 		expect(() => manager.set('/second', second)).toThrow("The client for '/second' must be isolated");
 		expect(() => manager.set('second' as never, second)).toThrow(TypeError);
+	});
+});
+
+/**
+ * The source of a `ping` command file. Sapphire imports it natively, outside Vitest's transform, so it cannot import
+ * the framework's TypeScript sources: it extends the `Command` class the test puts on `globalThis` instead.
+ */
+function pingSource(label: string) {
+	return [
+		'export class PingCommand extends globalThis.__starsIsolationCommand {',
+		"\tregisterApplicationCommands(registry) { registry.registerChatInputCommand({ name: 'ping', description: 'Ping' }); }",
+		`\tasync chatInputRun(interaction) { await interaction.reply({ content: ${JSON.stringify(label)} }); }`,
+		'}',
+		''
+	].join('\n');
+}
+
+describe('isolated clients loading pieces from disk', () => {
+	const directories: string[] = [];
+	const clients: Client[] = [];
+
+	beforeAll(() => {
+		Reflect.set(globalThis, '__starsIsolationCommand', Command);
+	});
+
+	afterAll(() => {
+		Reflect.deleteProperty(globalThis, '__starsIsolationCommand');
+	});
+
+	afterEach(async () => {
+		await Promise.all(clients.splice(0).map((client) => client.destroy()));
+		await Promise.all(directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })));
+	});
+
+	/** Writes `commands/ping.mjs` into a new directory and loads that directory into a new isolated client. */
+	async function diskApp(id: string, label: string, options: Partial<ClientOptions> = {}) {
+		const directory = await mkdtemp(join(tmpdir(), `stars-isolation-${id}-`));
+		directories.push(directory);
+		const file = join(directory, 'commands', 'ping.mjs');
+		await mkdir(join(directory, 'commands'));
+		await writeFile(file, pingSource(label));
+
+		const app = await makeApp(id, options);
+		clients.push(app.client);
+		await app.client.load({ baseUserDirectory: directory });
+		return { ...app, directory, file };
+	}
+
+	async function reply(app: App, id: string) {
+		const response = await app.client.fetch(await signedRequest('http://localhost/', app.privateKey, interaction(id)));
+		return ((await response.json()) as { data: { content: string } }).data.content;
+	}
+
+	// Polling keeps the watcher reliable on file systems without native events (WSL mounts, some containers).
+	const hmr = { enabled: true, silent: true, usePolling: true, interval: 20 };
+
+	test('GIVEN two apps with a command of the same name in their own directories THEN each loads and runs its own file', async () => {
+		const alpha = await diskApp('1000', 'alpha disk');
+		const beta = await diskApp('1001', 'beta disk');
+
+		expect(alpha.client.container.stores.get('commands').get('ping')?.location.full).toBe(alpha.file);
+		expect(beta.client.container.stores.get('commands').get('ping')?.location.full).toBe(beta.file);
+		expect(container.stores.get('commands').get('ping')?.location.full).not.toBe(alpha.file);
+		expect(await reply(alpha, '1000')).toBe('alpha disk');
+		expect(await reply(beta, '1001')).toBe('beta disk');
+		expect(alpha.client.registry.toJSON()).toEqual([expect.objectContaining({ name: 'ping' })]);
+		expect(beta.client.registry.toJSON()).toEqual([expect.objectContaining({ name: 'ping' })]);
+	});
+
+	test("GIVEN HMR on two apps WHEN one app's file changes THEN only that app reloads it", async () => {
+		const alpha = await diskApp('1100', 'alpha v1', { hmr });
+		const beta = await diskApp('1101', 'beta v1', { hmr });
+		await vi.waitFor(() => expect(alpha.client.hmr?.paths).toContain(join(alpha.directory, 'commands')));
+		await vi.waitFor(() => expect(beta.client.hmr?.paths).toContain(join(beta.directory, 'commands')));
+		const betaReloaded = vi.fn();
+		beta.client.on(Events.HmrPieceReloaded, betaReloaded);
+
+		const reloaded = once(alpha.client, Events.HmrPieceReloaded, { signal: AbortSignal.timeout(5000) });
+		await writeFile(alpha.file, pingSource('alpha v2'));
+		const [piece, path] = await reloaded;
+
+		expect(path).toBe(alpha.file);
+		expect((piece as Command).store).toBe(alpha.client.container.stores.get('commands'));
+		expect(betaReloaded).not.toHaveBeenCalled();
+		expect(await reply(alpha, '1100')).toBe('alpha v2');
+		expect(await reply(beta, '1101')).toBe('beta v1');
+		expect(alpha.client.registry.toJSON()).toEqual([expect.objectContaining({ name: 'ping' })]);
+	});
+
+	test('GIVEN HMR on two apps WHEN one app is destroyed THEN the other keeps reloading its files', async () => {
+		const alpha = await diskApp('1200', 'alpha v1', { hmr });
+		const beta = await diskApp('1201', 'beta v1', { hmr });
+		await vi.waitFor(() => expect(beta.client.hmr?.paths).toContain(join(beta.directory, 'commands')));
+		const alphaEvents = vi.fn();
+		alpha.client.on(Events.HmrPieceReloaded, alphaEvents);
+		alpha.client.on(Events.HmrPiecesLoaded, alphaEvents);
+
+		await alpha.client.destroy();
+		expect(alpha.client.hmr).toBeNull();
+		expect(alpha.client.container.stores.get('commands').size).toBe(0);
+
+		const reloaded = once(beta.client, Events.HmrPieceReloaded, { signal: AbortSignal.timeout(5000) });
+		await writeFile(alpha.file, pingSource('alpha v2'));
+		await writeFile(beta.file, pingSource('beta v2'));
+		await reloaded;
+
+		expect(await reply(beta, '1201')).toBe('beta v2');
+		expect(alphaEvents).not.toHaveBeenCalled();
+		expect(alpha.client.container.stores.get('commands').size).toBe(0);
 	});
 });
