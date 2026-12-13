@@ -47,14 +47,14 @@
 		"prepack": "pnpm run build"
 	},
 	"dependencies": {
-		"@sapphire/result": "^3.0.0",
+		"@sapphire/result": "^3.1.0",
 		"@wolfstar/env-utilities": "workspace:^",
 		"@wolfstar/safe-fetch": "workspace:^"
 	},
 	"devDependencies": {
 		"@redstardev/unplugin-version-injector": "^0.0.2",
 		"golar": "^0.1.11",
-		"tsdown": "^0.23.8",
+		"tsdown": "^0.23.9",
 		"typescript": "~7.0.2"
 	},
 	"engines": {

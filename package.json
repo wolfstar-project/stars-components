@@ -32,8 +32,8 @@
 		"@commitlint/config-conventional": "^21.3.0",
 		"@favware/npm-deprecate": "^2.0.0",
 		"@sapphire/ts-config": "^6.0.0",
-		"@swc/core": "^1.16.22",
-		"@tolgee/cli": "^2.21.0",
+		"@swc/core": "^1.16.30",
+		"@tolgee/cli": "^2.21.1",
 		"@types/node": "22.15.21",
 		"@types/ws": "^8.18.2",
 		"@vitest/coverage-v8": "^5.1.2",
@@ -41,16 +41,16 @@
 		"discord-api-types": "^0.38.56",
 		"golar": "^0.1.11",
 		"husky": "9.1.7",
-		"knip": "6.50.0",
+		"knip": "6.55.0",
 		"nano-staged": "1.0.2",
-		"oxfmt": "0.81.0",
-		"oxlint": "1.96.0",
+		"oxfmt": "0.82.0",
+		"oxlint": "1.97.0",
 		"pkg-pr-new": "^0.0.95",
 		"publint": "^0.3.25",
 		"tinybench": "^6.2.5",
-		"tsdown": "^0.23.8",
+		"tsdown": "^0.23.9",
 		"tsx": "^4.23.15",
-		"turbo": "^2.11.13",
+		"turbo": "^2.11.14",
 		"typedoc": "^0.28.20",
 		"typescript": "~5.8.3",
 		"unrun": "0.3.1",
@@ -73,5 +73,5 @@
 	"engines": {
 		"node": "^22.11 || ^24 || >=26"
 	},
-	"packageManager": "pnpm@12.26.0"
+	"packageManager": "pnpm@12.29.0"
 }

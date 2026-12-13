@@ -55,12 +55,12 @@
 	},
 	"devDependencies": {
 		"@discordjs/builders": "^1.15.0",
-		"@sapphire/pieces": "^5.0.1",
+		"@sapphire/pieces": "^5.0.2",
 		"@sapphire/utilities": "^4.0.0",
 		"@wolfstar/http-framework": "workspace:*",
 		"discord-api-types": "^0.38.8",
 		"golar": "^0.1.11",
-		"tsdown": "^0.23.8",
+		"tsdown": "^0.23.9",
 		"typescript": "~7.0.2",
 		"vitest": "^5.1.2"
 	},

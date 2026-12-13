@@ -49,13 +49,13 @@
 	"dependencies": {
 		"@eslint/js": "^10.0.1",
 		"@wolfstar/eslint-plugin-http-framework": "workspace:*",
-		"eslint-config-prettier": "^10.1.9",
+		"eslint-config-prettier": "^10.2.0",
 		"typescript-eslint": "^8.69.0"
 	},
 	"devDependencies": {
 		"eslint": "^10.16.0",
 		"golar": "^0.1.11",
-		"tsdown": "^0.23.8",
+		"tsdown": "^0.23.9",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {
