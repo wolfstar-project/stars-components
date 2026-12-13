@@ -50,7 +50,8 @@ Repository secrets (**Settings → Secrets and variables → Actions**):
 
 | Secret           | Description                                                                                                                                                                                                                                                                              |
 | :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WOLFSTAR_TOKEN` | A GitHub PAT with `repo` and `workflow` scopes. Passed to `changesets/action` through its `github-token` input to push commits and open PRs; the default `GITHUB_TOKEN` does not trigger other workflows. Also used by the `@next` snapshot changelog generator to query the GitHub API. |
+| `APP_CLIENT_ID` | GitHub Actions variable for the WolfStar Automation GitHub App. |
+| `APP_PRIVATE_KEY` | GitHub Actions secret containing the App PEM. The stable release workflow mints a short-lived installation token scoped to this repository to push changes and open release PRs. Snapshots only read changelog metadata using the built-in token. |
 
 `changesets/action` v2 no longer reads the v1 `GITHUB_TOKEN`, `NPM_TOKEN`, `publish`,
 `title`, or `commit` inputs. GitHub authentication is provided through `github-token`.
