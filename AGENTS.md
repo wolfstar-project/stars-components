@@ -111,7 +111,7 @@ pnpm changeset                        # add a changeset (`pnpm changeset add --e
   Scripts: `pnpm tolgee:push` (base `en-US`), `pnpm tolgee:pull` (pull + remap), `pnpm tolgee:ensure-languages`.
   Discord locale folders (es-ES, zh-CN, …) map to shorter Tolgee tags (es, zh-Hans, …) and the base `en-US` keeps its tag; see `LOCALE_MAP` in `.tolgeerc.cjs`.
   Project **Shared HTTP Pieces** (`33773`) has Tolgee namespaces disabled — keys live in the default namespace and remap into `commands/shared.json`.
-  `.github/workflows/tolgee-sync.yml` runs `pnpm tolgee:pull` daily at 02:00 UTC (and on `workflow_dispatch`) through the reusable workflow in `wolfstar-project/.github` (pinned by commit SHA), and opens or updates a single `i18n` pull request. It needs the `TOLGEE_API_KEY` and `WOLFSTAR_TOKEN` repository secrets.
+  `.github/workflows/tolgee-sync.yml` runs `pnpm tolgee:pull` daily at 02:00 UTC (and on `workflow_dispatch`) through the reusable workflow in `wolfstar-project/.github` (pinned by commit SHA), and opens or updates a single `i18n-app` pull request. It needs the `TOLGEE_API_KEY` and `APP_PRIVATE_KEY` repository secrets and the `APP_CLIENT_ID` Actions variable.
   The sync only pulls: `.github/workflows/tolgee-push.yml` runs `pnpm tolgee:push --force-mode OVERRIDE` (base `en-US` only, no `--remove-other-keys`) on every push to `main` that touches `packages/shared-http-pieces/src/locales/en-US` (and on `workflow_dispatch`), so new and reworded English strings reach Tolgee without a manual push.
 
 ## The `stars` CLI configuration
@@ -253,7 +253,7 @@ pnpm changeset                        # add a changeset (`pnpm changeset add --e
 ## Secrets, approvals, and definition of done
 
 - **Secrets:** never commit them. Local values go in gitignored `.env*.local` files (and
-  `examples/**/.env`); only `.env.example` templates are tracked. CI secrets (`WOLFSTAR_TOKEN`, `CODECOV_TOKEN`, AI
+  `examples/**/.env`); only `.env.example` templates are tracked. CI secrets (`APP_PRIVATE_KEY`, `CODECOV_TOKEN`, AI
   provider keys for the review workflows) live in GitHub Actions secrets. npm publishing uses OIDC trusted publishing,
   so no npm token exists anywhere.
 - **Ask before:** publishing to npm or running `pnpm publish`/`publish:snapshot` locally, dispatching the `Release`
