@@ -9,7 +9,15 @@
 		".": {
 			"entry": ["scripts/*.{mjs,ts}", "benchmarks/ts-resolver.mjs"],
 			"project": ["scripts/**/*.{mjs,ts}", "benchmarks/**/*.{mjs,ts}"],
-			"ignoreDependencies": ["@favware/npm-deprecate", "@swc/core", "@types/ws", "cz-conventional-changelog", "golar", "pkg-pr-new"]
+			"ignoreDependencies": [
+				"@favware/npm-deprecate",
+				"@swc/core",
+				"@types/ws",
+				"commitizen",
+				"cz-conventional-changelog",
+				"golar",
+				"pkg-pr-new"
+			]
 		},
 		"packages/*": {
 			"entry": ["src/index.ts", "src/register.ts", "tests/**/*.ts"],
