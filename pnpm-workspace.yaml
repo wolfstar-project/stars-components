@@ -19,7 +19,7 @@ overrides:
     # The published @wolfstar/plugin-* packages still declare @sapphire/pieces ^4 until
     # wolfstar-project/plugins#302 ships; two copies split the module augmentations of `Container`.
     # Remove once they depend on ^5.
-    '@sapphire/pieces': '^5.0.1'
+    '@sapphire/pieces': '^5.0.2'
 
 allowBuilds:
     '@swc/core': true
