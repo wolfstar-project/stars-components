@@ -48,8 +48,8 @@
 	},
 	"devDependencies": {
 		"golar": "^0.1.11",
-		"prettier": "^3.10.1",
-		"tsdown": "^0.23.8",
+		"prettier": "^3.10.2",
+		"tsdown": "^0.23.9",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {
