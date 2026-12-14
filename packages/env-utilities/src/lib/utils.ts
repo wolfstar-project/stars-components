@@ -105,7 +105,7 @@ export function envIsNullish(key: EnvAny): boolean {
 
 /**
  * Checks if any of the specified environment variables is defined.
- * @param key - The name of the environment variable.
+ * @param keys - The names of the environment variables.
  * @returns Whether the value of any of the specified environment variables is a non-empty string
  */
 export function envIsDefined(...keys: readonly EnvAny[]): boolean {

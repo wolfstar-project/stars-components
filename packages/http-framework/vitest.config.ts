@@ -6,7 +6,11 @@ export default defineProject(
 	mergeConfig(configShared, {
 		// `tests/**/*.test-d.ts` are type-level tests (see `Command.options.test-d.ts`): the root `tsconfig.json` leaves
 		// `tests/` out of `pnpm typecheck`, so vitest checks them instead.
-		test: { typecheck: { enabled: true, include: ['tests/**/*.test-d.ts'], tsconfig: './tests/tsconfig.typecheck.json' } },
+		test: {
+			typecheck: { enabled: true, include: ['tests/**/*.test-d.ts'], tsconfig: './tests/tsconfig.typecheck.json' },
+			// The suite exercises the deprecated plugin API on purpose, so Node does not need to print its warning.
+			execArgv: ['--disable-warning=HTTP_FRAMEWORK_LEGACY_PLUGIN']
+		},
 		resolve: {
 			alias: [
 				{

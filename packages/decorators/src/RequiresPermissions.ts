@@ -73,7 +73,8 @@ export function RequiresClientPermissions(...permissions: PermissionResolvable[]
  *
  * @remarks Interactions received outside of a guild carry no member permissions, so the check passes for them. Pair
  * this decorator with {@linkcode RequiresGuildContext} when the method must also be guild-only.
- * @remarks When the fallback is omitted, a {@linkcode PreconditionError} identified by
+ *
+ * When the fallback is omitted, a {@linkcode PreconditionError} identified by
  * {@linkcode Identifiers.PreconditionUserPermissions} is thrown, which the client emits as `chatInputCommandDenied` or
  * `contextMenuCommandDenied` (or `interactionHandlerDenied`), not as `commandError`, for a `Listener` to turn into a
  * user-facing reply.
