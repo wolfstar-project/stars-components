@@ -29,7 +29,7 @@ export default mergeConfig(
 				}
 			]
 		},
-		esbuild: {
+		oxc: {
 			target: 'es2022'
 		},
 		test: {

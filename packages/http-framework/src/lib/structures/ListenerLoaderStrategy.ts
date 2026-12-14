@@ -15,7 +15,7 @@ export class ListenerLoaderStrategy extends LoaderStrategy<Listener> {
 	 * Called when a listener is loaded.
 	 *
 	 * @since 2.1.0
-	 * @param store - The listener store.
+	 * @param _store - The listener store.
 	 * @param piece - The listener being loaded.
 	 * @returns The loaded listener.
 	 */
@@ -33,7 +33,7 @@ export class ListenerLoaderStrategy extends LoaderStrategy<Listener> {
 	 * Called when a listener is unloaded.
 	 *
 	 * @since 2.1.0
-	 * @param store - The listener store.
+	 * @param _store - The listener store.
 	 * @param piece - The listener being unloaded.
 	 * @returns The unloaded listener.
 	 */

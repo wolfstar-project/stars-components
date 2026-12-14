@@ -7,7 +7,7 @@ import configShared from '../../vitest.shared.js';
 export default mergeConfig(
 	configShared,
 	defineProject({
-		esbuild: {
+		oxc: {
 			target: 'es2022'
 		}
 	})

@@ -12,7 +12,8 @@ export type PieceConstructor<Options extends PieceOptions = PieceOptions> = new 
  *
  * @remarks The options are merged on top of the ones the piece was constructed with, so a piece that also passes
  * options through `super(context, options)` will have the decorator's values win on conflicting keys.
- * @remarks Apply this decorator above (outside of) any other class decorator that keys metadata by class identity,
+ *
+ * Apply this decorator above (outside of) any other class decorator that keys metadata by class identity,
  * such as `RegisterCommand` from `@wolfstar/http-framework` — as in the example below. This decorator returns a `Proxy` wrapping the class,
  * so a decorator applied above it (running after it, and therefore registering against the proxy) would register
  * metadata that instances constructed from the exported class — whose `.constructor` still resolves to the original,

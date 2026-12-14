@@ -1,6 +1,6 @@
 import type { BuilderContext, ResolvedStarsConfig } from '@wolfstar/schema';
 import type { NitroConfig } from 'nitro/types';
-import type { InlineConfig, Plugin, UserConfig } from 'vite';
+import type { InlineConfig, PluginOption, UserConfig } from 'vite';
 import { defaultBuilderContext, toArray, type ViteModule } from '@wolfstar/vite-server/internal';
 
 export const NITRO_ENTRY_ID = '#stars/nitro-entry';
@@ -66,7 +66,7 @@ export async function createNitroViteConfig(
 		root: config.root,
 		configFile: config.build.configFile ?? false,
 		resolve: { tsconfigPaths: true, ...inline.resolve },
-		plugins: [context.pluginRegistrations(config) as Plugin, ...toArray(inline.plugins), ...nitro.nitro(nitroConfig)]
+		plugins: [context.pluginRegistrations(config), ...toArray(inline.plugins), ...nitro.nitro(nitroConfig)] as unknown as PluginOption[]
 	};
 	await hooks.configureVite?.(options, command);
 	return { vite, options };

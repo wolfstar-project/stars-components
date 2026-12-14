@@ -1,6 +1,6 @@
 import type { BuilderContext, ResolvedStarsConfig } from '@wolfstar/schema';
 import type { Nitro } from 'nitro/types';
-import type { InlineConfig, Plugin, UserConfig, ViteDevServer } from 'vite';
+import type { InlineConfig, PluginOption, UserConfig, ViteDevServer } from 'vite';
 import { defaultBuilderContext, toArray, type ViteModule } from '@wolfstar/vite-server/internal';
 import { createNitroConfig, type NitroHooks, type NitroViteModule } from './config.js';
 
@@ -45,7 +45,11 @@ export async function createNitroServer(
 		root: config.root,
 		configFile: config.build.configFile ?? false,
 		resolve: { tsconfigPaths: true, ...inline.resolve },
-		plugins: [context.pluginRegistrations(config) as Plugin, ...toArray(inline.plugins), ...nitroVite.nitro({ ...nitroConfig, _nitro: nitro })]
+		plugins: [
+			context.pluginRegistrations(config),
+			...toArray(inline.plugins),
+			...nitroVite.nitro({ ...nitroConfig, _nitro: nitro })
+		] as unknown as PluginOption[]
 	};
 	const url = new URL(config.dev.url ?? 'http://localhost:3000');
 	options.appType = 'custom';

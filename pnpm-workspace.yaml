@@ -4,8 +4,6 @@ packages:
 
 autoInstallPeers: true
 
-dedupePeers: true
-
 linkWorkspacePackages: true
 
 preferWorkspacePackages: true
