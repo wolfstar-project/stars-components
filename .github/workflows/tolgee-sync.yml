@@ -17,7 +17,7 @@ jobs:
         name: Sync translations from Tolgee
         permissions:
             contents: read
-        uses: wolfstar-project/.github/.github/workflows/reusable-tolgee-sync.yml@b8b53a25425e3551c1f0678210229fc937d643e5
+        uses: wolfstar-project/.github/.github/workflows/reusable-tolgee-sync.yml@e31b1b47a27cf1fffb7199c1904f074603da880f
         with:
             app-client-id: ${{ vars.APP_CLIENT_ID }}
             branch: i18n-app
