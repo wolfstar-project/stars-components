@@ -1,5 +1,14 @@
 # @wolfstar/nitro-server
 
+## 0.2.18
+
+### Patch Changes
+
+- [#454](https://github.com/wolfstar-project/stars-components/pull/454) [`2c8071c`](https://github.com/wolfstar-project/stars-components/commit/2c8071cde47fd443c946307cef2d74e7dc38c8e6) - fix(deps): update all non-major dependencies Thanks [@RedStar071](https://github.com/RedStar071)!
+- Updated dependencies [[`2c8071c`](https://github.com/wolfstar-project/stars-components/commit/2c8071cde47fd443c946307cef2d74e7dc38c8e6)]:
+    - @wolfstar/schema@0.12.3
+    - @wolfstar/vite-server@0.5.7
+
 ## 0.2.17
 
 ### Patch Changes
