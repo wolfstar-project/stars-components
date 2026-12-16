@@ -1,6 +1,5 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { PermissionFlagsBits } from 'discord-api-types/v10';
-import type { Bench } from 'tinybench';
 import { StringIdParser } from '../packages/http-framework/src/lib/components/StringIdParser.js';
 import {
 	transformAutocompleteInteraction,
@@ -13,6 +12,7 @@ import {
 	type PermissionResolvable
 } from '../packages/http-framework/src/lib/utils/permissions.js';
 import { makeKey, verifyBody } from '../packages/http-framework/src/lib/utils/security.js';
+import { defineBenchmarks } from './define.js';
 import { autocompleteOptions, flatOptions, nestedOptions, resolved } from './fixtures.js';
 
 const customIds = [
@@ -37,41 +37,34 @@ const rawPublicKey = publicKey.export({ format: 'der', type: 'spki' }).subarray(
 const body = JSON.stringify({ type: 1, id: '1', application_id: '2', token: 't', version: 1 });
 const timestamp = '1700000000';
 const signature = sign(null, Buffer.from(`${timestamp}${body}`), privateKey).toString('hex');
+const key = await makeKey(rawPublicKey);
 
-export function register(bench: Bench) {
-	const parser = new StringIdParser();
+const parser = new StringIdParser();
 
-	bench
-		.add('http-framework: StringIdParser#run', () => {
-			for (const id of customIds) parser.run(id);
-		})
-		.add('http-framework: resolvePermissions (nested list)', () => {
-			resolvePermissions(permissionList);
-		})
-		.add('http-framework: getMissingPermissions + toPermissionNames', () => {
-			toPermissionNames(
-				getMissingPermissions(PermissionFlagsBits.SendMessages | PermissionFlagsBits.ViewChannel, resolvePermissions(permissionList))
-			);
-		})
-		.add('http-framework: transformInteraction (flat options)', () => {
-			transformInteraction(resolved, flatOptions);
-		})
-		.add('http-framework: transformInteraction (subcommand group)', () => {
-			transformInteraction(resolved, nestedOptions);
-		})
-		.add('http-framework: transformAutocompleteInteraction', () => {
-			transformAutocompleteInteraction(resolved, autocompleteOptions);
-		});
-}
-
-/**
- * Registers the benchmarks that exercise asynchronous code, they are run separately from the synchronous ones.
- */
-export async function registerAsync(bench: Bench) {
-	const key = await makeKey(rawPublicKey);
-
-	bench.add('http-framework: verifyBody (Ed25519)', async () => {
+defineBenchmarks('http-framework', {
+	'StringIdParser#run': () => {
+		for (const id of customIds) parser.run(id);
+	},
+	'resolvePermissions (nested list)': () => {
+		resolvePermissions(permissionList);
+	},
+	'getMissingPermissions + toPermissionNames': () => {
+		toPermissionNames(
+			getMissingPermissions(PermissionFlagsBits.SendMessages | PermissionFlagsBits.ViewChannel, resolvePermissions(permissionList))
+		);
+	},
+	'transformInteraction (flat options)': () => {
+		transformInteraction(resolved, flatOptions);
+	},
+	'transformInteraction (subcommand group)': () => {
+		transformInteraction(resolved, nestedOptions);
+	},
+	transformAutocompleteInteraction: () => {
+		transformAutocompleteInteraction(resolved, autocompleteOptions);
+	},
+	// CodSpeed awaits the function only when it is an `async` function, so keep this one declared as such.
+	'verifyBody (Ed25519)': async () => {
 		const valid = await verifyBody(body, signature, timestamp, key);
 		if (!valid) throw new Error('Signature verification failed');
-	});
-}
+	}
+});

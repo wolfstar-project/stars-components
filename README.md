@@ -184,7 +184,7 @@ Contributions are welcome! Please read our [Contributing Guide](https://github.c
 
 ### Benchmarks
 
-Performance-sensitive code paths are benchmarked in [`benchmarks/`](./benchmarks) with [tinybench](https://github.com/tinylibs/tinybench) and tracked continuously by [CodSpeed](https://app.codspeed.io/wolfstar-project/stars-components). Run them locally with `pnpm bench`.
+Performance-sensitive code paths are benchmarked in [`benchmarks/`](./benchmarks) with [Vitest](https://vitest.dev/guide/benchmarking) and tracked continuously by [CodSpeed](https://app.codspeed.io/wolfstar-project/stars-components). Run them locally with `pnpm bench`.
 
 ### Contributors
 
