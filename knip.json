@@ -7,7 +7,7 @@
 	},
 	"workspaces": {
 		".": {
-			"entry": ["scripts/*.{mjs,ts}", "benchmarks/ts-resolver.mjs"],
+			"entry": ["scripts/*.{mjs,ts}", "benchmarks/*.bench.ts", "benchmarks/vitest.config.ts"],
 			"project": ["scripts/**/*.{mjs,ts}", "benchmarks/**/*.{mjs,ts}"],
 			"ignoreDependencies": [
 				"@favware/npm-deprecate",
