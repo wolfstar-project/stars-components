@@ -48,3 +48,6 @@
   description: Changes in weather-helpers
 - name: stale
   color: 'ededed'
+- name: wolfstar-agent-review
+  color: '8250df'
+  description: Requests automated Review and repair
