@@ -1,5 +1,21 @@
 # Changelog
 
+## 7.1.0
+
+### Minor Changes
+
+- [#447](https://github.com/wolfstar-project/stars-components/pull/447) [`e31d72f`](https://github.com/wolfstar-project/stars-components/commit/e31d72f2d357f6b5cfdc9aa6584f370bd63ee3a5) - Add `isolated: true` to `ClientOptions`. An isolated client gets its own container with its own REST instance, logger, stores and application command registry, so several Discord applications can share one process. Add `ClientManager` to route each path to one client through `fetch` or `listen`, and `Client#destroy` to stop one client without touching the others. Interactions now expose the `client` that received them and its `rest`. Thanks [@RedStar071](https://github.com/RedStar071)!
+
+### Patch Changes
+
+- [#454](https://github.com/wolfstar-project/stars-components/pull/454) [`2c8071c`](https://github.com/wolfstar-project/stars-components/commit/2c8071cde47fd443c946307cef2d74e7dc38c8e6) - fix(deps): update all non-major dependencies Thanks [@RedStar071](https://github.com/RedStar071)!
+
+- [#449](https://github.com/wolfstar-project/stars-components/pull/449) [`34801e6`](https://github.com/wolfstar-project/stars-components/commit/34801e6e1a835a1c066888ebe07330293fcc9701) - Fix a reloaded command losing its route. A hot reload, or a `loadPiece` call that replaced a loaded command, answered `Unknown command name` afterwards, because unloading the previous command removed the mapping the new one had just added. Thanks [@RedStar071](https://github.com/RedStar071)!
+- Updated dependencies [[`2c8071c`](https://github.com/wolfstar-project/stars-components/commit/2c8071cde47fd443c946307cef2d74e7dc38c8e6)]:
+    - @wolfstar/cli@3.0.3
+    - @wolfstar/discord-utilities@0.1.4
+    - @wolfstar/schema@0.12.3
+
 ## 7.0.4
 
 ### Patch Changes
