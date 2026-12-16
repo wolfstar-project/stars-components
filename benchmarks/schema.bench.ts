@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll } from 'vitest';
 import { resolveStarsConfig } from '../packages/schema/src/config/resolve.js';
 import type { StarsConfig } from '../packages/schema/src/types/config.ts';
-import { defineBenchmarks } from './define.js';
+import { defineBenchmarks, walltime } from './define.js';
 
 const full: StarsConfig = {
 	entry: 'src/main.ts',
@@ -30,10 +30,10 @@ resolve({});
 resolve(full);
 
 defineBenchmarks('schema', {
-	'resolveStarsConfig (defaults)': () => {
+	'resolveStarsConfig (defaults)': walltime(() => {
 		resolve({});
-	},
-	'resolveStarsConfig (fully specified)': () => {
+	}),
+	'resolveStarsConfig (fully specified)': walltime(() => {
 		resolve(full);
-	}
+	})
 });
