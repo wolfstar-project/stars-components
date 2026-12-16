@@ -6,7 +6,7 @@ import type { ResolvedStarsConfig } from '../packages/schema/src/config/resolve.
 import { changedFiles, snapshotFiles, type HashCache } from '../packages/cli/src/dev/changed-files.js';
 import { buildRows, highlight, initialLogView, matchesView } from '../packages/cli/src/dev/tui/log-view.js';
 import { LogBuffer, type LogInput } from '../packages/cli/src/utils/log-buffer.js';
-import { defineBenchmarks } from './define.js';
+import { defineBenchmarks, walltime } from './define.js';
 
 const CHANNELS = ['bot', 'cli', 'hmr', 'http', 'commands', 'build'];
 
@@ -65,12 +65,12 @@ defineBenchmarks('cli', {
 	'highlight (one http line)': () => {
 		highlight(line, 'http');
 	},
-	'snapshotFiles (200 files, cold cache)': () => {
+	'snapshotFiles (200 files, cold cache)': walltime(() => {
 		snapshotFiles([root]);
-	},
-	'snapshotFiles (200 files, warm cache)': () => {
+	}),
+	'snapshotFiles (200 files, warm cache)': walltime(() => {
 		snapshotFiles([root], [], warm);
-	},
+	}),
 	'changedFiles (200 files, 10% edited)': () => {
 		changedFiles(snapshot, edited);
 	}

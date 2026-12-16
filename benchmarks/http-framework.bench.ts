@@ -12,7 +12,7 @@ import {
 	type PermissionResolvable
 } from '../packages/http-framework/src/lib/utils/permissions.js';
 import { makeKey, verifyBody } from '../packages/http-framework/src/lib/utils/security.js';
-import { defineBenchmarks } from './define.js';
+import { defineBenchmarks, walltime } from './define.js';
 import { autocompleteOptions, flatOptions, nestedOptions, resolved } from './fixtures.js';
 
 const customIds = [
@@ -63,8 +63,8 @@ defineBenchmarks('http-framework', {
 		transformAutocompleteInteraction(resolved, autocompleteOptions);
 	},
 	// CodSpeed awaits the function only when it is an `async` function, so keep this one declared as such.
-	'verifyBody (Ed25519)': async () => {
+	'verifyBody (Ed25519)': walltime(async () => {
 		const valid = await verifyBody(body, signature, timestamp, key);
 		if (!valid) throw new Error('Signature verification failed');
-	}
+	})
 });
