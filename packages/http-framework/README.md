@@ -214,8 +214,13 @@ export default {
 };
 ```
 
+`fetch` binds no port, so it does not run what `listen()` runs once its server listens. Call `await client.afterListen()`
+once at start: it runs the `postListen` hooks of the plugins (the API server of `@wolfstar/plugin-api`, the broker
+consumer, the scheduled tasks) and the `commands.register: 'on-start'` registration. A second call waits for the first.
+
 This is what `@wolfstar/cli`'s `experimental.enableNitro` uses under the hood: the generated Nitro server entry calls
-`client.fetch(request)` directly instead of `listen()`, so `node:http` is swapped for whatever preset Nitro targets.
+`client.afterListen()` once, then `client.fetch(request)` for each request instead of `listen()`, so `node:http` is
+swapped for whatever preset Nitro targets.
 
 #### Several applications in one process
 
@@ -250,7 +255,7 @@ await manager.listen({ port: 3000 }); // or `export default { fetch: (request) =
 `manager.set(path, client)` replaces one application's client and destroys the old one. `manager.remove(path)` stops
 routing a path and destroys its client. The routes are static: there is no discovery of applications, and Gateway
 sharding across applications is not covered. Like `Client#fetch`, the manager does not run `postListen` hooks nor the
-`commands.register: 'on-start'` registration, so call `client.registry.sync()` for each client after loading it.
+`commands.register: 'on-start'` registration, so call `client.afterListen()` for each client after loading it.
 Plugins registered with `Client.use` run for every client; use `ClientOptions.plugins` for one client, and read the
 `client` a hook receives instead of `container`.
 

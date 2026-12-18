@@ -68,6 +68,7 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 	public readonly httpReplyOnError: boolean;
 	#discordPublicKey: string;
 	#fetchKey: Promise<Key> | null = null;
+	#afterListen: Promise<void> | null = null;
 	#pluginEntries: readonly HttpFrameworkPluginHookEntry[];
 	#applyDecisions = new Map<object, boolean>();
 
@@ -235,22 +236,45 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 		await new Promise<void>((resolve) => this.server.listen({ ...listenOptions, port, host: address }, resolve));
 
 		try {
-			for (const plugin of Client.plugins.applicable(PluginHook.PostListen, this.options, this.#pluginEntries, this.#applyDecisions)) {
-				await plugin.run(this, this.options);
-				this.emit(Events.PluginLoaded, plugin.type, plugin.name);
-			}
-			if (this.options.commands?.register === 'on-start' && process.env.STARS_COMMANDS_DUMP !== '1') {
-				try {
-					await this.registry.sync(this.options.commands);
-				} catch (error) {
-					this.logger.warn('Commands: automatic registration failed; serving interactions with the existing commands', error);
-				}
-			}
+			await this.afterListen();
 		} catch (error) {
 			// A postListen hook failed: close the server we just opened so it does not stay bound to the
 			// port as an orphaned listener, then propagate the original error to the caller.
 			await new Promise<void>((resolve) => this.server.close(() => resolve()));
 			throw error;
+		}
+	}
+
+	/**
+	 * Runs what {@link Client#listen} runs once its server listens: the `postListen` hooks of the plugins, then the
+	 * automatic registration of the commands (`commands.register: 'on-start'`). Call it once when something else owns
+	 * the listener and hands the requests to {@link Client#fetch} (the Nitro entry of `stars build` calls it for you),
+	 * or the plugins that start from that hook (an API server, a broker consumer, scheduled tasks) never start.
+	 *
+	 * It runs once per client: a second call, or one after {@link Client#listen}, waits for the first. A hook that throws
+	 * rejects the call, and the next call runs the hooks again.
+	 *
+	 * @since 7.3.0
+	 */
+	public afterListen(): Promise<void> {
+		this.#afterListen ??= this.#runAfterListen().catch((error: unknown) => {
+			this.#afterListen = null;
+			throw error;
+		});
+		return this.#afterListen;
+	}
+
+	async #runAfterListen(): Promise<void> {
+		for (const plugin of Client.plugins.applicable(PluginHook.PostListen, this.options, this.#pluginEntries, this.#applyDecisions)) {
+			await plugin.run(this, this.options);
+			this.emit(Events.PluginLoaded, plugin.type, plugin.name);
+		}
+		if (this.options.commands?.register === 'on-start' && process.env.STARS_COMMANDS_DUMP !== '1') {
+			try {
+				await this.registry.sync(this.options.commands);
+			} catch (error) {
+				this.logger.warn('Commands: automatic registration failed; serving interactions with the existing commands', error);
+			}
 		}
 	}
 

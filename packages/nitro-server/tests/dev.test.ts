@@ -77,3 +77,19 @@ test('answers unhandled entry errors as JSON, never an HTML error page', async (
 		await f.cleanup();
 	}
 }, 30000);
+
+test('runs the afterListen() of the entry before the first request, once', async () => {
+	const f = await fixture(true);
+	await writeFile(
+		join(f.root, 'src/main.ts'),
+		'let started = 0;\nexport default { afterListen: async () => { started++; }, fetch: () => new Response(String(started)) };'
+	);
+	const server = await createNitroServer(f.config);
+	try {
+		expect(await (await server.fetch(new Request('http://localhost/interactions', { method: 'POST' }))).text()).toBe('1');
+		expect(await (await server.fetch(new Request('http://localhost/interactions', { method: 'POST' }))).text()).toBe('1');
+	} finally {
+		await server.close();
+		await f.cleanup();
+	}
+}, 30000);
