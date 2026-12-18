@@ -29,14 +29,7 @@ export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
 		errorHandler: raw.errorHandler ?? NITRO_ERROR_HANDLER_ID,
 		virtual: {
 			...raw.virtual,
-			[NITRO_ENTRY_ID]: () =>
-				[
-					`import client from ${JSON.stringify(config.entry)};`,
-					'if (typeof client?.fetch !== "function") throw new TypeError("The Stars Nitro entry must default-export an object with fetch(request).");',
-					// Nitro owns the listener, so the client never runs listen(): start what its postListen hooks start.
-					'if (typeof client.afterListen === "function") await client.afterListen();',
-					'export default { fetch: (request) => client.fetch(request) };'
-				].join('\n'),
+			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry),
 			[NITRO_ERROR_HANDLER_ID]: () =>
 				[
 					'export default async function starsErrorHandler(error, event, { defaultHandler }) {',
@@ -72,4 +65,36 @@ export async function createNitroViteConfig(
 	};
 	await hooks.configureVite?.(options, command);
 	return { vite, options };
+}
+
+/**
+ * The server entry Nitro serves. It registers the listen host of `@wolfstar/http-framework` before the project's entry
+ * runs, so a `main.ts` written for `node:http` runs unchanged: its `client.listen()` binds no port and hands the client
+ * here, with its path, and its port and address become Nitro's when `NITRO_PORT`/`PORT` and `NITRO_HOST`/`HOST` are not
+ * set. An entry that default-exports the client (or any object with `fetch(request)`) still works, and gets its
+ * `afterListen()` run, since it never calls `listen()`.
+ *
+ * The project's entry is imported dynamically: a static import is evaluated before the host is registered.
+ */
+export function createNitroEntry(entry: string): string {
+	return [
+		'const host = {',
+		'	client: null,',
+		'	postPath: undefined,',
+		'	adopt(client, options) {',
+		'		host.client = client;',
+		'		host.postPath = options.postPath;',
+		'		const env = globalThis.process?.env;',
+		'		if (!env) return;',
+		'		if (options.port !== undefined && env.NITRO_PORT === undefined && env.PORT === undefined) env.NITRO_PORT = String(options.port);',
+		'		if (options.address !== undefined && env.NITRO_HOST === undefined && env.HOST === undefined) env.NITRO_HOST = options.address;',
+		'	}',
+		'};',
+		'globalThis[Symbol.for("stars:listen-host")] = host;',
+		`const { default: exported } = await import(${JSON.stringify(entry)});`,
+		'const client = host.client ?? exported;',
+		'if (typeof client?.fetch !== "function") throw new TypeError("The Stars Nitro entry must call client.listen(), or default-export an object with fetch(request).");',
+		'if (host.client === null && typeof client.afterListen === "function") await client.afterListen();',
+		'export default { fetch: (request) => (host.client === null ? client.fetch(request) : client.fetch(request, { postPath: host.postPath })) };'
+	].join('\n');
 }

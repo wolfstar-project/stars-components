@@ -22,6 +22,7 @@ import { PluginHook } from './types/Enums.js';
 import { ErrorMessages, Payloads } from './utils/constants.js';
 import { createIsolatedContainer } from './utils/isolation.js';
 import { FetchServerResponse, toIncomingMessage } from './utils/fetch-bridge.js';
+import { getListenHost } from './utils/listen-host.js';
 import { LogLevel, type ILogger } from './utils/logger/ILogger.js';
 import { Logger } from './utils/logger/Logger.js';
 import { makeKey, verifyBody, type Key } from './utils/security.js';
@@ -224,11 +225,24 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 
 	/**
 	 * Starts the HTTP server, listening for HTTP interactions.
+	 *
+	 * When a {@link ListenHost} owns the listener (the Nitro entry of `stars build` registers one), no port is bound:
+	 * the client, the path and the port are handed to the host, which serves the client through {@link Client#fetch},
+	 * and {@link Client#afterListen} runs as it would here. The same code runs on `node:http` and on Nitro.
 	 * @param options The listen options.
 	 */
 	public async listen({ serverOptions, postPath, port, address, ...listenOptions }: ListenOptions) {
-		const key = await makeKey(this.#discordPublicKey);
 		const path = postPath ?? process.env.HTTP_POST_PATH ?? '/';
+
+		// Something else owns the listener (the Nitro entry of `stars build`): hand it the client instead of binding a port.
+		const host = getListenHost();
+		if (host !== null) {
+			await host.adopt(this, { postPath: path, ...(port === undefined ? {} : { port }), ...(address === undefined ? {} : { address }) });
+			await this.afterListen();
+			return;
+		}
+
+		const key = await makeKey(this.#discordPublicKey);
 
 		this.server = createServer(serverOptions ?? {});
 		this.server.on('request', (request, response) => void this.handleRawHttpMessage(request, response, path, key));

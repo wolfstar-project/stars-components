@@ -218,9 +218,12 @@ export default {
 once at start: it runs the `postListen` hooks of the plugins (the API server of `@wolfstar/plugin-api`, the broker
 consumer, the scheduled tasks) and the `commands.register: 'on-start'` registration. A second call waits for the first.
 
-This is what `@wolfstar/cli`'s `experimental.enableNitro` uses under the hood: the generated Nitro server entry calls
-`client.afterListen()` once, then `client.fetch(request)` for each request instead of `listen()`, so `node:http` is
-swapped for whatever preset Nitro targets.
+Under `@wolfstar/cli`'s `experimental.enableNitro` none of this is needed: the entry stays the one written for
+`node:http`. The generated Nitro server entry registers a listen host (`ListenHostKey`) before the project's entry runs,
+so `client.listen()` binds no port. It hands the client, its `postPath`, its port and its address to the host, then runs
+`afterListen()`, and Nitro serves every request through `client.fetch(request)`. Nitro listens on that port and address
+unless `NITRO_PORT`/`PORT` and `NITRO_HOST`/`HOST` say otherwise. An entry that default-exports the loaded client
+instead of calling `listen()` still works. `client.server` is not set under a listen host, since Nitro owns the server.
 
 #### Several applications in one process
 
