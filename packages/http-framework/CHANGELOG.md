@@ -1,5 +1,18 @@
 # Changelog
 
+## 7.3.0
+
+### Minor Changes
+
+- [#473](https://github.com/wolfstar-project/stars-components/pull/473) [`9d44d33`](https://github.com/wolfstar-project/stars-components/commit/9d44d33df144ca66bda5f993a50c7d0976aebbd8) - Add `Client#afterListen()`, which runs what `listen()` runs once its server listens: the `postListen` hooks of the plugins, then the `commands.register: 'on-start'` registration. It runs once per client, and `listen()` calls it. The Nitro server entry now calls it before the first request, so the plugins that start from `postListen` (the API server of `@wolfstar/plugin-api`, the broker consumer, the scheduled tasks) start under `experimental.enableNitro`, where they never did. Thanks [@RedStar071](https://github.com/RedStar071)!
+
+- [#474](https://github.com/wolfstar-project/stars-components/pull/474) [`72a74b4`](https://github.com/wolfstar-project/stars-components/commit/72a74b41c69584af380a2d0c96730fd5bc581d15) - Run the same entry on `node:http` and on Nitro. `Client#listen()` binds no port when a listen host is registered on `globalThis[ListenHostKey]`: it hands the client, its `postPath`, its port and its address to the host, then runs `afterListen()`. The Nitro server entry registers one before the project's entry runs, so a `main.ts` that calls `client.listen()` (or `GatewayClient#start()`) needs no default export, and Nitro listens on the port and address it gave unless `NITRO_PORT`/`PORT` and `NITRO_HOST`/`HOST` are set. An entry that default-exports the client still works. Thanks [@RedStar071](https://github.com/RedStar071)!
+
+### Patch Changes
+
+- Updated dependencies []:
+    - @wolfstar/cli@3.0.4
+
 ## 7.2.0
 
 ### Minor Changes

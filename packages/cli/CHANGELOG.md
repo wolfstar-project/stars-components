@@ -1,5 +1,13 @@
 # @wolfstar/cli
 
+## 3.0.4
+
+### Patch Changes
+
+- Updated dependencies [[`9d44d33`](https://github.com/wolfstar-project/stars-components/commit/9d44d33df144ca66bda5f993a50c7d0976aebbd8), [`72a74b4`](https://github.com/wolfstar-project/stars-components/commit/72a74b41c69584af380a2d0c96730fd5bc581d15), [`62944ee`](https://github.com/wolfstar-project/stars-components/commit/62944ee2c9f03a8f37bee10ba34e91029702f355)]:
+    - @wolfstar/nitro-server@0.3.0
+    - @wolfstar/vite-server@0.6.0
+
 ## 3.0.3
 
 ### Patch Changes

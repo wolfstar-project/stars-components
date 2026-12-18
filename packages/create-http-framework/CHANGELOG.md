@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.12.0
+
+### Minor Changes
+
+- [#475](https://github.com/wolfstar-project/stars-components/pull/475) [`6c1ec80`](https://github.com/wolfstar-project/stars-components/commit/6c1ec807105ea975bc72dc52f3aa405877fde480) - Scaffold the same entry for `--build vite-nitro` as for the other builds: `src/main.ts` calls `client.listen()` (`client.start()` with `--gateway`) instead of default-exporting the client, and the project reads `HTTP_ADDRESS` and `HTTP_PORT` like the others. Nitro listens on them unless the platform sets `PORT` or `NITRO_PORT`. Thanks [@RedStar071](https://github.com/RedStar071)!
+
+### Patch Changes
+
+- [#476](https://github.com/wolfstar-project/stars-components/pull/476) [`323e19f`](https://github.com/wolfstar-project/stars-components/commit/323e19f86c14aa317b1427d3dc9651a85a2fc678) - Register `@wolfstar/plugin-i18next` with its `./plugin` factory in the `plugins` option of the client, so a project scaffolded with `--i18n` builds again. Version 5 of the plugin removed the `./register` entrypoint the template imported. Thanks [@RedStar071](https://github.com/RedStar071)!
+
 ## 2.11.6
 
 ### Patch Changes
