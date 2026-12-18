@@ -5,8 +5,8 @@ import { registerCommands } from './lib/register-commands.js';
 
 const client = new Client();
 
-// Vite bundles the application into a single `dist/main.js`, so there is no `commands` directory next to it for the
-// stores to scan: pieces are loaded explicitly instead.
+// Pieces are loaded explicitly instead of scanned from `dist/commands`, so the same source also runs when a project bundles
+// it into one file (its own `build.rollupOptions.input`, or Nitro).
 await container.stores.loadPiece({ name: 'ping', piece: PingCommand, store: 'commands' });
 await client.load({ baseUserDirectory: null });
 void registerCommands();

@@ -31,7 +31,7 @@ Gateway shards are spread across `SHARDER_CLUSTERS` cluster workers by [`@wolfst
 {{/if}}
 {{#if vite}}
 
-The project is bundled with [Vite](https://vite.dev) into a single file, so the commands are loaded explicitly in `src/main.*`: import every new command there and load it with `container.stores.loadPiece`.
+The project is built with [Vite](https://vite.dev), and the commands are loaded explicitly in `src/main.*`: import every new command there and load it with `container.stores.loadPiece`.
 {{/if}}
 {{#if nitro}}
 
