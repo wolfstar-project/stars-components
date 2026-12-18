@@ -1,4 +1,5 @@
-import { basename } from 'node:path';
+import { readdir } from 'node:fs/promises';
+import { basename, dirname, extname, join } from 'node:path';
 import type { BuilderContext, ResolvedStarsConfig } from '@wolfstar/schema';
 import type { InlineConfig, Plugin, UserConfig } from 'vite';
 import { defaultBuilderContext } from './context.js';
@@ -8,19 +9,41 @@ export interface ViteHooks {
 	configure?(options: InlineConfig, command: 'build' | 'serve'): void | Promise<void>;
 }
 
-/** Defaults are applied after Vite loads its config, so explicit project options win. */
+const TYPESCRIPT_EXTENSIONS = new Set(['.ts', '.mts', '.cts']);
+const JAVASCRIPT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs']);
+const SKIPPED_SOURCE = /\.(test|spec)\.[cm]?[jt]s$|\.d\.[cm]?ts$/;
+
+/**
+ * Defaults are applied after Vite loads its config, so explicit project options win.
+ *
+ * A project that names no input of its own is built the way `tsdown` builds it: every source file next to the entry
+ * (minus tests and declarations) is an input, and the modules are kept one-to-one under `build.outDir`. The stores
+ * load pieces from `dist/commands` and friends at runtime, and a worker is started from its own file, so a single
+ * bundle would leave them out. A project that sets `build.ssr` or `build.rollupOptions.input` gets what it asked for.
+ */
 export function createViteConfig(config: ResolvedStarsConfig, context: BuilderContext = defaultBuilderContext): InlineConfig {
 	const defaults: Plugin = {
 		name: 'stars:server-defaults',
 		enforce: 'pre',
-		config(options) {
+		async config(options) {
 			options.build ??= {};
-			options.build.ssr ??= config.entry;
 			options.build.outDir ??= config.build.outDir;
 			options.build.sourcemap ??= true;
 			options.build.rollupOptions ??= {};
-			const output = options.build.rollupOptions.output;
-			if (!Array.isArray(output)) options.build.rollupOptions.output = { entryFileNames: basename(config.build.output), ...output };
+			const rollup = options.build.rollupOptions;
+			const unbundle = options.build.ssr === undefined && rollup.input === undefined;
+			if (unbundle) {
+				options.build.ssr = true;
+				rollup.input = await listSources(config.entry);
+				// As `tsdown`'s `deps.neverBundle`: the dependencies stay in `node_modules`, linked workspace packages
+				// included, which Vite would otherwise copy under `build.outDir` next to the sources.
+				options.ssr ??= {};
+				options.ssr.external ??= true;
+			} else {
+				options.build.ssr ??= config.entry;
+			}
+			const output = rollup.output;
+			if (!Array.isArray(output)) rollup.output = { ...outputDefaults(config, unbundle), ...output };
 			options.resolve ??= {};
 			options.resolve.tsconfigPaths ??= true;
 		}
@@ -32,6 +55,26 @@ export function createViteConfig(config: ResolvedStarsConfig, context: BuilderCo
 		configFile: config.build.configFile ?? false,
 		plugins: [defaults, context.pluginRegistrations(config) as Plugin, ...toArray(inline.plugins)]
 	};
+}
+
+function outputDefaults(config: ResolvedStarsConfig, unbundle: boolean) {
+	if (!unbundle) return { entryFileNames: basename(config.build.output) };
+	return {
+		preserveModules: true,
+		preserveModulesRoot: dirname(config.entry),
+		entryFileNames: `[name]${extname(config.build.output)}`
+	};
+}
+
+/** The source files next to the entry, in the entry's language, the way `tsdown`'s default `entry` glob picks them. */
+export async function listSources(entry: string): Promise<string[]> {
+	const directory = dirname(entry);
+	const extensions = TYPESCRIPT_EXTENSIONS.has(extname(entry)) ? TYPESCRIPT_EXTENSIONS : JAVASCRIPT_EXTENSIONS;
+	const files = await readdir(directory, { recursive: true });
+	return files
+		.filter((file) => extensions.has(extname(file)) && !SKIPPED_SOURCE.test(file) && !file.split(/[/\\]/).includes('node_modules'))
+		.map((file) => join(directory, file))
+		.sort();
 }
 
 export function toArray<T>(value: T | T[] | undefined): T[] {

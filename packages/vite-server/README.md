@@ -28,6 +28,16 @@ The host supplies `importFromProject` (project-relative dependency loading with 
 integration independent of the CLI and framework runtimes. `watch()` and `close()` implement the shared builder
 lifecycle; `start`, `success`, `failure`, and `log` events expose build status.
 
+## Output
+
+When the project names no input of its own (`build.ssr` or `build.rollupOptions.input`), the build matches `tsdown`'s:
+
+- every source file next to the entry, in the entry's language, is an input, minus tests and declaration files;
+- each module is emitted to its own file under `build.outDir` (`preserveModules`), so the stores load pieces from `dist/commands` and a worker starts from its own file;
+- the dependencies stay in `node_modules` (`ssr.external: true`), linked workspace packages included.
+
+A project that sets its own input gets that input and nothing more.
+
 Vite builds the application and uses its build watcher for rebuilds. Process supervision remains the responsibility of the host CLI.
 
 Integration coverage lives in `packages/cli/test/vite-builder.test.ts`, including real builds through the CLI host.
