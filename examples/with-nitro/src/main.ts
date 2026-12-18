@@ -11,6 +11,6 @@ await client.load({ baseUserDirectory: null });
 const guildId = process.env.REGISTRY_GUILD_ID;
 void (guildId ? container.applicationCommandRegistry.pushAllCommandsInGuild(guildId) : container.applicationCommandRegistry.pushGlobalCommands());
 
-// No `listen()`: the server entry Nitro generates imports this default export and forwards every request to
-// `client.fetch(request)`, which verifies the signature and answers the interaction like `listen()` does.
-export default client;
+// The same call as on `node:http`. Under Nitro it binds no port: the server entry Nitro generates takes the client and
+// forwards every request to `client.fetch(request)`, and Nitro listens on this port unless `PORT` or `NITRO_PORT` is set.
+await client.listen({ port: 3000 });

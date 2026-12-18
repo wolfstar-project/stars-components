@@ -7,9 +7,12 @@ Install `vite` and `nitro` in the consuming project; the integration uses the pr
 
 ## Plugins
 
-Nitro owns the listener, so the client never runs `listen()`. The generated server entry calls `client.afterListen()` once,
-before the first request, when the default export has it: the `postListen` hooks of the plugins run, and
-`commands.register: 'on-start'` registers the commands.
+The entry of a `node:http` bot runs unchanged. The generated server entry registers the listen host of
+`@wolfstar/http-framework` before the project's entry runs, so `client.listen()` (and `GatewayClient#start()`, which calls
+it) binds no port: the client is handed to Nitro with its `postPath`, and its port and address become Nitro's unless
+`NITRO_PORT`/`PORT` and `NITRO_HOST`/`HOST` are set. `listen()` then runs `client.afterListen()`: the `postListen` hooks of the
+plugins run, and `commands.register: 'on-start'` registers the commands. An entry that default-exports the loaded client
+instead still works, and the server entry runs its `afterListen()` before the first request.
 
 - The plugins that start from that hook (`@wolfstar/plugin-api`, `@wolfstar/plugin-broker`,
   `@wolfstar/plugin-scheduled-tasks`) and the gateway connection of `@wolfstar/plugin-gateway` need a process that stays

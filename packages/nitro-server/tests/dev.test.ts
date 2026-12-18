@@ -93,3 +93,28 @@ test('runs the afterListen() of the entry before the first request, once', async
 		await f.cleanup();
 	}
 }, 30000);
+
+test('serves the client a main.ts hands to listen(), with no default export', async () => {
+	const f = await fixture(true);
+	await writeFile(
+		join(f.root, 'src/main.ts'),
+		[
+			'const client = {',
+			'	fetch: (_request: Request, options?: { postPath?: string }) => new Response(`via listen ${options?.postPath}`),',
+			'	async listen(options: { postPath: string }) {',
+			'		const host = (globalThis as Record<symbol, any>)[Symbol.for("stars:listen-host")];',
+			'		await host.adopt(client, { postPath: options.postPath });',
+			'	}',
+			'};',
+			'await client.listen({ postPath: "/interactions" });'
+		].join('\n')
+	);
+	const server = await createNitroServer(f.config);
+	try {
+		const response = await server.fetch(new Request('http://localhost/interactions', { method: 'POST' }));
+		expect(await response.text()).toBe('via listen /interactions');
+	} finally {
+		await server.close();
+		await f.cleanup();
+	}
+}, 30000);
