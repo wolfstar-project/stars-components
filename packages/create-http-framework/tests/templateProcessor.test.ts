@@ -1,9 +1,14 @@
+import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
 
 import { processTemplate, resolveFeatureDirs, type TemplateContext } from '../src/tools/templateProcessor.js';
+
+const execFileAsync = promisify(execFile);
 
 // `templateProcessor.ts` locates `template/` via
 // `join(fileURLToPath(import.meta.url), '../..', 'template')`, which only lands on the package
@@ -305,6 +310,52 @@ describe('processTemplate', () => {
 		}
 	);
 
+	// A generated project typechecks with `noUnusedLocals`. Inside `declare module '@wolfstar/env-utilities'` a name resolves
+	// to that module's own export first, so an import of `IntegerString` beside it is never read (TS6196).
+	test.each([
+		[false, false],
+		[true, true]
+	] as const)('GIVEN a ts project (redis: %s, sharder: %s) THEN its env augments typecheck with noUnusedLocals', async (redis, sharder) => {
+		await processTemplate(outputDir, makeContext({ language: 'ts', redis, sharder }));
+
+		await writeFile(join(outputDir, 'env-utilities.d.ts'), 'export type IntegerString = `${bigint}`;\nexport interface Env {}\n');
+		const integerKeys = ['HTTP_PORT', ...(sharder ? ['SHARDER_CLUSTERS'] : [])];
+		await writeFile(
+			join(outputDir, 'probe.ts'),
+			[
+				"import type { Env } from '@wolfstar/env-utilities';",
+				...integerKeys.map(
+					(key) => `// @ts-expect-error ${key} only takes an integer string.\nexport const bad${key}: Env['${key}'] = 'abc';`
+				)
+			].join('\n')
+		);
+		await writeFile(
+			join(outputDir, 'tsconfig.check.json'),
+			JSON.stringify({
+				compilerOptions: {
+					strict: true,
+					noEmit: true,
+					noUnusedLocals: true,
+					module: 'ESNext',
+					moduleResolution: 'Bundler',
+					moduleDetection: 'force',
+					verbatimModuleSyntax: true,
+					types: [],
+					paths: { '@wolfstar/env-utilities': ['./env-utilities.d.ts'] }
+				},
+				files: ['src/lib/types/augments.ts', 'probe.ts']
+			})
+		);
+
+		// The bin is a Node script: run it with Node, which works on Windows too, where it has no shebang support.
+		const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
+		const result = await execFileAsync(process.execPath, [tsc, '-p', join(outputDir, 'tsconfig.check.json')]).then(
+			() => '',
+			(error: Error & { stdout?: string }) => error.stdout || error.message
+		);
+		expect(result).toBe('');
+	});
+
 	test('GIVEN i18n disabled THEN does not write locale files and the ping command has no localization', async () => {
 		await processTemplate(outputDir, makeContext({ i18n: false }));
 
@@ -571,16 +622,6 @@ describe('gateway, cache and sharder templates', () => {
 			expect(shard.indexOf('if (pending === 0) void shard.ready();')).toBeLessThan(shard.indexOf("client.on('shardReady'"));
 		}
 	);
-
-	// `IntegerString` is a module export of `@wolfstar/env-utilities`, not a global, so dropping the import
-	// leaves both `HTTP_PORT` and `SHARDER_CLUSTERS` dangling and the generated project fails `tsc --noEmit`.
-	test.each([{}, { sharder: true }])('GIVEN the env augments THEN IntegerString stays imported (%o)', async (overrides) => {
-		await processTemplate(outputDir, makeContext({ gateway: true, ...overrides }));
-
-		const augments = await read('src/lib/types/augments.ts');
-		expect(augments).toContain("import type { IntegerString } from '@wolfstar/env-utilities';");
-		expect(augments).toContain('HTTP_PORT: IntegerString;');
-	});
 
 	test('GIVEN i18n and the gateway THEN the GatewayClient gets the i18n options and the plugin is registered', async () => {
 		await processTemplate(outputDir, makeContext({ i18n: true, gateway: true }));
