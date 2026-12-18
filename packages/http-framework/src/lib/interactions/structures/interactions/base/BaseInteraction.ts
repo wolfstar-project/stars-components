@@ -2,6 +2,8 @@ import { container } from '@sapphire/pieces';
 import { Result, err } from '@sapphire/result';
 import { isNullish, isNullishOrEmpty, type NonNullObject } from '@sapphire/utilities';
 import {
+	ComponentType,
+	InteractionType,
 	Routes,
 	type APIChannel,
 	type APIGuild,
@@ -18,6 +20,7 @@ import { HttpCodes } from '../../../../api/HttpCodes.js';
 import type { DiscordResult } from '../../../utils/util-types.js';
 import { resultFromDiscord } from '../../../utils/util.js';
 import { Data, Owner, Response } from '../../common/symbols.js';
+import type { MessageComponentMenuActionItemInteraction } from '../MessageComponentMenuActionItemInteraction.js';
 
 export type BaseInteractionType = Exclude<APIInteraction, APIPingInteraction>;
 
@@ -262,6 +265,16 @@ export abstract class BaseInteraction<T extends BaseInteractionType = BaseIntera
 	 */
 	public inDM(): this is InDM<this> {
 		return isNullish(this.guild_id);
+	}
+
+	/**
+	 * Determines whether or not the interaction is a click on an overflow menu item.
+	 * @returns The casted interaction type.
+	 * @since 7.2.0
+	 */
+	public isMenuActionItem(): this is MessageComponentMenuActionItemInteraction {
+		const data = this[Data];
+		return data.type === InteractionType.MessageComponent && data.data.component_type === ComponentType.MenuActionItem;
 	}
 
 	/**

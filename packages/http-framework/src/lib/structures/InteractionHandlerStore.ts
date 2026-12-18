@@ -19,7 +19,10 @@ export class InteractionHandlerStore extends Store<InteractionHandler, 'interact
 		response: ServerResponse,
 		interaction: APIMessageComponentInteraction | APIModalSubmitInteraction
 	): Promise<ServerResponse> {
-		const parsed = this.container.idParser.run(interaction.data.custom_id);
+		// A Link item of an overflow menu has no `custom_id`: Discord sends no interaction for it, so a payload without one
+		// is malformed and is answered like any other unparsable `custom_id`.
+		const customId: unknown = interaction.data.custom_id;
+		const parsed = typeof customId === 'string' ? this.container.idParser.run(customId) : null;
 		if (parsed === null) {
 			this.container.client.emit(Events.InteractionHandlerNameInvalid, interaction, response);
 			response.statusCode = HttpCodes.BadRequest;

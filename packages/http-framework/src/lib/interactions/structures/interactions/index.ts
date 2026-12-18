@@ -3,6 +3,7 @@ import type { ChatInputCommandInteraction } from './ChatInputCommandInteraction.
 import type { MessageComponentButtonInteraction } from './MessageComponentButtonInteraction.js';
 import type { MessageComponentChannelSelectInteraction } from './MessageComponentChannelSelectInteraction.js';
 import type { MessageComponentMentionableSelectInteraction } from './MessageComponentMentionableSelectInteraction.js';
+import type { MessageComponentMenuActionItemInteraction } from './MessageComponentMenuActionItemInteraction.js';
 import type { MessageComponentRoleSelectInteraction } from './MessageComponentRoleSelectInteraction.js';
 import type { MessageComponentStringSelectInteraction } from './MessageComponentStringSelectInteraction.js';
 import type { MessageComponentUserSelectInteraction } from './MessageComponentUserSelectInteraction.js';
@@ -18,6 +19,7 @@ export namespace Interactions {
 	export type UserContextMenuCommand = UserContextMenuCommandInteraction;
 
 	export type MessageComponentButton = MessageComponentButtonInteraction;
+	export type MessageComponentMenuActionItem = MessageComponentMenuActionItemInteraction;
 	export type MessageComponentChannelSelect = MessageComponentChannelSelectInteraction;
 	export type MessageComponentMentionableSelect = MessageComponentMentionableSelectInteraction;
 	export type MessageComponentRoleSelect = MessageComponentRoleSelectInteraction;
@@ -31,7 +33,7 @@ export namespace Interactions {
 		| MessageComponentUserSelect;
 	export type ModalSubmit = ModalSubmitInteraction;
 
-	export type MessageComponent = MessageComponentButton | MessageComponentSelectMenu | ModalSubmit;
+	export type MessageComponent = MessageComponentButton | MessageComponentMenuActionItem | MessageComponentSelectMenu | ModalSubmit;
 	export type ContextMenuCommand = MessageContextMenuCommand | UserContextMenuCommand;
 	export type ApplicationCommand = ChatInputCommand | ContextMenuCommand;
 
@@ -41,6 +43,7 @@ export namespace Interactions {
 		| MessageContextMenuCommand
 		| UserContextMenuCommand
 		| MessageComponentButton
+		| MessageComponentMenuActionItem
 		| MessageComponentSelectMenu
 		| ModalSubmit;
 }
@@ -56,6 +59,7 @@ export * from './ChatInputCommandInteraction.js';
 export * from './MessageComponentButtonInteraction.js';
 export * from './MessageComponentChannelSelectInteraction.js';
 export * from './MessageComponentMentionableSelectInteraction.js';
+export * from './MessageComponentMenuActionItemInteraction.js';
 export * from './MessageComponentRoleSelectInteraction.js';
 export * from './MessageComponentStringSelectInteraction.js';
 export * from './MessageComponentUserSelectInteraction.js';

@@ -475,6 +475,7 @@ and the response methods are unchanged.
 | Interaction                                 | Accessors                                                                                                     |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Any                                         | `inGuild()` and `inDM()` narrow `guildId`, `guildLocale`, `member` and `user` to what the context guarantees. |
+| Any message component                       | `customId`, `message`; `isMenuActionItem()` narrows to an overflow menu item.                                 |
 | `ChatInputCommandInteraction`               | `options`: the resolved options, with `subCommand` and `subCommandGroup`.                                     |
 | `AutocompleteInteraction`                   | `options` (with `focused`, the name of the option being typed) and `focused`, the option itself.              |
 | `UserContextMenuCommandInteraction`         | `targetId`, `targetUser`, `targetMember` (`null` outside a guild).                                            |
@@ -497,6 +498,19 @@ const roles = interaction.fields.getSelectedRoles('roles');
 `ModalInteractionOptionResolver` in `@wolfstar/discord-utilities` and throw when a custom ID is missing or belongs to a
 component of another type. The select getters also throw when the payload has no `resolved` data, for example
 `getSelectedMembers` in a DM. Radio and checkbox groups have no typed getter, use `fields.get(customId)` for them.
+
+### Overflow menu items
+
+A click on a `Default` or `Danger` item of an overflow menu (Components V2) reaches the interaction handler named by the
+item's `custom_id`, like a button click, as a `MessageComponentMenuActionItemInteraction`. A `Link` item opens its URL;
+Discord sends no interaction for it. Discord marks overflow menus as a preview feature, so the payload can still change.
+
+```typescript
+public override run(interaction: InteractionHandler.Interaction, content: unknown) {
+	if (!interaction.isMenuActionItem()) return;
+	return interaction.update({ components: [], flags: MessageFlags.IsComponentsV2 });
+}
+```
 
 ### Hot Module Reloading
 
