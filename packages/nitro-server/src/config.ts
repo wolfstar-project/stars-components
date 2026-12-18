@@ -33,6 +33,8 @@ export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
 				[
 					`import client from ${JSON.stringify(config.entry)};`,
 					'if (typeof client?.fetch !== "function") throw new TypeError("The Stars Nitro entry must default-export an object with fetch(request).");',
+					// Nitro owns the listener, so the client never runs listen(): start what its postListen hooks start.
+					'if (typeof client.afterListen === "function") await client.afterListen();',
 					'export default { fetch: (request) => client.fetch(request) };'
 				].join('\n'),
 			[NITRO_ERROR_HANDLER_ID]: () =>

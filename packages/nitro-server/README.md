@@ -5,6 +5,17 @@ Nitro server integration for Stars projects.
 The Stars CLI loads this integration on demand when `experimental.enableNitro` is enabled. Existing `stars.config` options and the CLI commands are unchanged.
 Install `vite` and `nitro` in the consuming project; the integration uses the project's own versions and Vite configuration.
 
+## Plugins
+
+Nitro owns the listener, so the client never runs `listen()`. The generated server entry calls `client.afterListen()` once,
+before the first request, when the default export has it: the `postListen` hooks of the plugins run, and
+`commands.register: 'on-start'` registers the commands.
+
+- The plugins that start from that hook (`@wolfstar/plugin-api`, `@wolfstar/plugin-broker`,
+  `@wolfstar/plugin-scheduled-tasks`) and the gateway connection of `@wolfstar/plugin-gateway` need a process that stays
+  alive. Use a preset that keeps a server running, such as `node-server`.
+- `@wolfstar/plugin-sharder` cannot be used: its manager process has no client for Nitro to forward requests to.
+
 ## Programmatic usage
 
 The package exports `NitroBuilder`. Pass a resolved `StarsConfig` and a `BuilderContext` from `@wolfstar/schema`:
