@@ -1,4 +1,4 @@
-import '@wolfstar/plugin-i18next/register';
+import i18nPlugin from '@wolfstar/plugin-i18next/plugin';
 import { container } from '@wolfstar/http-framework';
 import { ChatInputApplicationCommandInteractionData, createTestHarness } from '@wolfstar/http-framework-test-utils';
 import { MessageFlags } from 'discord-api-types/v10';
@@ -8,9 +8,10 @@ import { PingCommand } from '../src/commands/ping.js';
 describe('ping command', () => {
 	it('replies with Pong', async () => {
 		// The i18n plugin resolves `container.i18n` from `Client`'s `i18n` option, so the harness needs
-		// the same options passed to `new Client()` in `src/main.ts` — pointing at the locale files
+		// the same plugin and options passed to `new Client()` in `src/main.ts` — pointing at the locale files
 		// under `src/locales/`, one directory up from this test file.
 		const { client, runner } = createTestHarness({
+			plugins: [i18nPlugin()],
 			i18n: {
 				defaultLanguageDirectory: new URL('../src/locales', import.meta.url).pathname,
 				defaultName: 'en-US'

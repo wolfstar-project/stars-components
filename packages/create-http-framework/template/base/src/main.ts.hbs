@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 {{/if}}
 {{/if}}
 {{#if i18n}}
-import '@wolfstar/plugin-i18next/register';
+import i18nPlugin from '@wolfstar/plugin-i18next/plugin';
 {{/if}}
 import { setup } from './lib/setup/all.js';
 import { envParseInteger, envParseString } from '@wolfstar/env-utilities';
@@ -29,6 +29,7 @@ const localesDirectory = existsSync(bundledLocales) ? bundledLocales.pathname : 
 {{/if}}
 
 const client = new Client({{#if i18n}}{
+	plugins: [i18nPlugin()],
 	i18n: {
 		defaultLanguageDirectory: {{#if nitro}}localesDirectory{{else}}new URL('locales', import.meta.url).pathname{{/if}},
 		defaultName: 'en-US'

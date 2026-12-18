@@ -1,5 +1,5 @@
 {{#if i18n}}
-import '@wolfstar/plugin-i18next/register';
+import i18nPlugin from '@wolfstar/plugin-i18next/plugin';
 {{/if}}
 import { setup } from './lib/setup/all.js';
 {{#if cache}}
@@ -16,6 +16,7 @@ await setup();
 
 const client = new GatewayClient({
 {{#if i18n}}
+	plugins: [i18nPlugin()],
 	i18n: {
 		defaultLanguageDirectory: new URL('locales', import.meta.url).pathname,
 		defaultName: 'en-US'

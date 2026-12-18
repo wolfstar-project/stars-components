@@ -1,5 +1,5 @@
 {{#if i18n}}
-import '@wolfstar/plugin-i18next/register';
+import i18nPlugin from '@wolfstar/plugin-i18next/plugin';
 {{/if}}
 {{#if cache}}
 import { createCache } from './lib/cache.js';
@@ -14,6 +14,7 @@ const shard = new ShardClient();
 
 const client = new GatewayClient({
 {{#if i18n}}
+	plugins: [i18nPlugin()],
 	i18n: {
 		defaultLanguageDirectory: new URL('locales', import.meta.url).pathname,
 		defaultName: 'en-US'

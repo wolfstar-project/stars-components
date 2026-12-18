@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -277,6 +277,34 @@ describe('processTemplate', () => {
 		expect(content).toContain('applyLocalizedBuilder');
 	});
 
+	// `@wolfstar/plugin-i18next` 5 exports `.`, `./plugin` and `./module`: its `./register` entrypoint is gone, so a
+	// project importing it does not build.
+	test.each([
+		['ts', false, false],
+		['js', false, false],
+		['ts', true, false],
+		['js', true, false],
+		['ts', true, true],
+		['js', true, true]
+	] as const)(
+		'GIVEN a %s i18n project (gateway: %s, sharder: %s) THEN it imports only subpaths plugin-i18next 5 exports',
+		async (language, gateway, sharder) => {
+			await processTemplate(outputDir, makeContext({ language, i18n: true, testing: true, gateway, sharder }));
+
+			const files = (await readdir(outputDir, { recursive: true })).filter((file) => /\.(?:ts|js)$/.test(file));
+			const subpaths = new Set<string>();
+			for (const file of files) {
+				const source = await readFile(join(outputDir, file), 'utf8');
+				for (const match of source.matchAll(/from '@wolfstar\/plugin-i18next(\/[^']+)?'|import '@wolfstar\/plugin-i18next(\/[^']+)?'/g)) {
+					subpaths.add(`.${match[1] ?? match[2] ?? ''}`);
+				}
+			}
+
+			expect(subpaths.has('./plugin')).toBe(true);
+			expect([...subpaths].filter((subpath) => !['.', './plugin', './module'].includes(subpath))).toStrictEqual([]);
+		}
+	);
+
 	test('GIVEN i18n disabled THEN does not write locale files and the ping command has no localization', async () => {
 		await processTemplate(outputDir, makeContext({ i18n: false }));
 
@@ -362,7 +390,7 @@ describe('processTemplate', () => {
 	test('GIVEN a rerun with i18n disabled AND a different port THEN still removes the pristine i18n entrypoint', async () => {
 		await processTemplate(outputDir, makeContext({ i18n: true, port: 3000 }));
 		const mainTs = join(outputDir, 'src', 'main.ts');
-		expect(await readFile(mainTs, 'utf8')).toContain("import '@wolfstar/plugin-i18next/register';");
+		expect(await readFile(mainTs, 'utf8')).toContain('@wolfstar/plugin-i18next');
 
 		// The manifest from the first run records port 3000, so the stale file is compared against
 		// an exact render with *that* port, not this run's 4000 — otherwise it would look hand-edited.
@@ -377,7 +405,7 @@ describe('processTemplate', () => {
 	test('GIVEN a rerun with both language and port switched THEN still removes the pristine i18n entrypoint', async () => {
 		await processTemplate(outputDir, makeContext({ i18n: true, language: 'ts', port: 3000 }));
 		const mainTs = join(outputDir, 'src', 'main.ts');
-		expect(await readFile(mainTs, 'utf8')).toContain("import '@wolfstar/plugin-i18next/register';");
+		expect(await readFile(mainTs, 'utf8')).toContain('@wolfstar/plugin-i18next');
 
 		const preserved = await processTemplate(outputDir, makeContext({ i18n: false, language: 'js', port: 4000 }));
 
@@ -558,7 +586,7 @@ describe('gateway, cache and sharder templates', () => {
 		await processTemplate(outputDir, makeContext({ i18n: true, gateway: true }));
 
 		const main = await read('src/main.ts');
-		expect(main).toContain("import '@wolfstar/plugin-i18next/register';");
+		expect(main).toContain('plugins: [i18nPlugin()]');
 		expect(main).toContain("defaultName: 'en-US'");
 	});
 
