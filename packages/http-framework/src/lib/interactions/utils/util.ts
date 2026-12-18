@@ -20,6 +20,7 @@ import {
 	MessageComponentButtonInteraction,
 	MessageComponentChannelSelectInteraction,
 	MessageComponentMentionableSelectInteraction,
+	MessageComponentMenuActionItemInteraction,
 	MessageComponentRoleSelectInteraction,
 	MessageComponentStringSelectInteraction,
 	MessageComponentUserSelectInteraction,
@@ -61,6 +62,12 @@ export function makeInteraction(response: ServerResponse, interaction: BaseInter
 						interaction as MessageComponentMentionableSelectInteraction.Type,
 						client
 					);
+				case ComponentType.MenuActionItem:
+					return new MessageComponentMenuActionItemInteraction(
+						response,
+						interaction as MessageComponentMenuActionItemInteraction.Type,
+						client
+					);
 				case ComponentType.RoleSelect:
 					return new MessageComponentRoleSelectInteraction(response, interaction as MessageComponentRoleSelectInteraction.Type, client);
 				case ComponentType.StringSelect:
@@ -87,19 +94,21 @@ export type TransformRaw<T extends BaseInteractionType> = T extends Autocomplete
 				? MessageContextMenuCommandInteraction
 				: T extends MessageComponentButtonInteraction.Type
 					? MessageComponentButtonInteraction
-					: T extends MessageComponentChannelSelectInteraction.Type
-						? MessageComponentChannelSelectInteraction
-						: T extends MessageComponentMentionableSelectInteraction.Type
-							? MessageComponentMentionableSelectInteraction
-							: T extends MessageComponentRoleSelectInteraction.Type
-								? MessageComponentRoleSelectInteraction
-								: T extends MessageComponentStringSelectInteraction.Type
-									? MessageComponentStringSelectInteraction
-									: T extends MessageComponentUserSelectInteraction.Type
-										? MessageComponentUserSelectInteraction
-										: T extends ModalSubmitInteraction.Type
-											? ModalSubmitInteraction
-											: never;
+					: T extends MessageComponentMenuActionItemInteraction.Type
+						? MessageComponentMenuActionItemInteraction
+						: T extends MessageComponentChannelSelectInteraction.Type
+							? MessageComponentChannelSelectInteraction
+							: T extends MessageComponentMentionableSelectInteraction.Type
+								? MessageComponentMentionableSelectInteraction
+								: T extends MessageComponentRoleSelectInteraction.Type
+									? MessageComponentRoleSelectInteraction
+									: T extends MessageComponentStringSelectInteraction.Type
+										? MessageComponentStringSelectInteraction
+										: T extends MessageComponentUserSelectInteraction.Type
+											? MessageComponentUserSelectInteraction
+											: T extends ModalSubmitInteraction.Type
+												? ModalSubmitInteraction
+												: never;
 
 /**
  * Handles a received error.

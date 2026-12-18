@@ -24,6 +24,7 @@ export abstract class InteractionHandler<Options extends InteractionHandler.Opti
 
 export namespace InteractionHandler {
 	export type ButtonInteraction = Interactions.MessageComponentButton;
+	export type MenuActionItemInteraction = Interactions.MessageComponentMenuActionItem;
 	export type SelectMenuInteraction = Interactions.MessageComponentSelectMenu;
 	export type ModalInteraction = Interactions.ModalSubmit;
 	export type MessageComponentInteraction = Interactions.MessageComponent;

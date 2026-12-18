@@ -2,6 +2,7 @@ import {
 	InteractionResponseType,
 	Routes,
 	type APIMessageComponentButtonInteraction,
+	type APIMessageComponentMenuActionItemInteraction,
 	type APIMessageComponentSelectMenuInteraction,
 	type RESTPostAPIInteractionFollowupResult
 } from 'discord-api-types/v10';
@@ -23,11 +24,14 @@ import type {
 	UpdateOptions
 } from './common.js';
 
-export type MessageComponentInteractionType = APIMessageComponentButtonInteraction | APIMessageComponentSelectMenuInteraction;
+export type MessageComponentInteractionType =
+	| APIMessageComponentButtonInteraction
+	| APIMessageComponentMenuActionItemInteraction
+	| APIMessageComponentSelectMenuInteraction;
 
 /**
  * The `resolved` data of a message component interaction: the entities behind the selected values for the user, role,
- * channel and mentionable selects, and `null` for the button and the string select, which have none.
+ * channel and mentionable selects, and `null` for the button, the overflow menu item and the string select, which have none.
  */
 export type MessageComponentResolved<T extends MessageComponentInteractionType> = T extends { data: { resolved: infer R } } ? R : null;
 
@@ -35,12 +39,20 @@ export abstract class MessageComponentInteraction<T extends MessageComponentInte
 	/**
 	 * The entities behind the selected values (users, members, roles and channels), as Discord sent them.
 	 *
-	 * It is `null` for buttons and string selects. Prefer the accessors of each select variant, such as
+	 * It is `null` for buttons, overflow menu items and string selects. Prefer the accessors of each select variant, such as
 	 * `MessageComponentUserSelectInteraction#users`, when you want them paired with the selected IDs.
 	 */
 	public get resolved(): MessageComponentResolved<T> {
 		const { data } = this;
 		return ('resolved' in data ? data.resolved : null) as MessageComponentResolved<T>;
+	}
+
+	/**
+	 * The `custom_id` of the component that was used.
+	 * @since 7.2.0
+	 */
+	public get customId(): string {
+		return this[Data].data.custom_id;
 	}
 
 	/**

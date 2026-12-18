@@ -441,6 +441,51 @@ export const SelectMenuLimits = {
 } as const;
 
 /**
+ * Namespace containing limits related to Overflow Menus (Components V2).
+ */
+export const OverflowMenuLimits = {
+	/**
+	 * Maximum groups allowed in an overflow menu.
+	 */
+	MaximumGroups: 8,
+
+	/**
+	 * Maximum menu action items allowed in an overflow menu, counted across all of its groups.
+	 */
+	MaximumItems: 8,
+
+	/**
+	 * Maximum characters allowed in an overflow menu group label.
+	 */
+	MaximumGroupLabelCharacters: 80
+} as const;
+
+/**
+ * Namespace containing limits related to the Menu Action Items of an Overflow Menu (Components V2).
+ */
+export const MenuActionItemLimits = {
+	/**
+	 * Maximum characters allowed in a menu action item label.
+	 */
+	MaximumLabelCharacters: 80,
+
+	/**
+	 * Maximum characters allowed in a menu action item description.
+	 */
+	MaximumDescriptionCharacters: 100,
+
+	/**
+	 * Maximum characters allowed in a menu action item custom ID.
+	 */
+	MaximumCustomIdCharacters: 100,
+
+	/**
+	 * Maximum characters allowed in the URL of a link menu action item.
+	 */
+	MaximumUrlCharacters: 512
+} as const;
+
+/**
  * Namespace containing limits related to Discord messages.
  */
 export const MessageLimits = {

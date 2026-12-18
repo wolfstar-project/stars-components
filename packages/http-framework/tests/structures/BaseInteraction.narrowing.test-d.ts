@@ -1,5 +1,5 @@
-import type { APIInteractionGuildMember, APIUser, Locale, Snowflake } from 'discord-api-types/v10';
-import type { ChatInputCommandInteraction, InDM, InGuild } from '../../src/index.js';
+import type { APIInteractionGuildMember, APIUser, ComponentType, Locale, Snowflake } from 'discord-api-types/v10';
+import type { ChatInputCommandInteraction, InDM, InGuild, InteractionHandler } from '../../src/index.js';
 
 /**
  * `inGuild()` and `inDM()` are type guards: the narrowing is the feature, so it is pinned here, where Vitest checks
@@ -41,5 +41,17 @@ describe('BaseInteraction#inGuild and #inDM', () => {
 		expectTypeOf(interaction.guild_locale).toEqualTypeOf<Locale | undefined>();
 		expectTypeOf(interaction.member).toEqualTypeOf<APIInteractionGuildMember | undefined>();
 		expectTypeOf(interaction.user).toEqualTypeOf<APIUser>();
+	});
+});
+
+describe('BaseInteraction#isMenuActionItem', () => {
+	test('narrows a handler interaction to the overflow menu item', (_ctx) => {
+		const interaction = {} as InteractionHandler.Interaction;
+
+		if (interaction.isMenuActionItem()) {
+			expectTypeOf(interaction).toExtend<InteractionHandler.MenuActionItemInteraction>();
+			expectTypeOf(interaction.data.component_type).toEqualTypeOf<ComponentType.MenuActionItem>();
+			expectTypeOf(interaction.customId).toEqualTypeOf<string>();
+		}
 	});
 });
