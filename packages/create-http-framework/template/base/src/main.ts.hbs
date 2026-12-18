@@ -7,14 +7,10 @@ import { existsSync } from 'node:fs';
 import '@wolfstar/plugin-i18next/register';
 {{/if}}
 import { setup } from './lib/setup/all.js';
-{{#unless nitro}}
 import { envParseInteger, envParseString } from '@wolfstar/env-utilities';
-{{/unless}}
 import { Client, container } from '@wolfstar/http-framework';
-{{#unless nitro}}
 import { createStarsBanner } from '@wolfstar/start-banner';
 import { morning } from 'gradient-string';
-{{/unless}}
 {{#if vite}}
 {{#each commands}}
 import { {{className}} } from './commands/{{file}}.js';
@@ -40,7 +36,7 @@ const client = new Client({{#if i18n}}{
 }{{/if}});
 {{#if vite}}
 
-// The bundle is a single file, so there is no `commands` directory next to it to scan: load the pieces explicitly.
+// The pieces are loaded explicitly, so the same code runs from a bundle with no `commands` directory to scan (Nitro).
 {{#each commands}}
 await container.stores.loadPiece({ name: '{{file}}', piece: {{className}}, store: 'commands' });
 {{/each}}
@@ -48,15 +44,13 @@ await client.load({ baseUserDirectory: null });
 {{else}}
 await client.load();
 {{/if}}
-{{#if nitro}}
-
-// No `listen()`: the server entry Nitro generates imports this default export and forwards every request to
-// `client.fetch(request)`, which verifies the signature and answers the interaction. Nitro serves on `PORT`.
-export default client;
-{{else}}
 
 const address = envParseString('HTTP_ADDRESS', '0.0.0.0');
 const port = envParseInteger('HTTP_PORT', {{port}});
+{{#if nitro}}
+// Under Nitro this binds no port: the server entry Nitro generates takes the client and serves it, on this address and
+// port unless the platform sets `PORT` or `NITRO_PORT`.
+{{/if}}
 await client.listen({ address, port });
 
 console.log(
@@ -74,4 +68,3 @@ console.log(
 );
 
 container.logger.info('Ready');
-{{/if}}

@@ -44,7 +44,7 @@ export function resolveGatewayFeatures(features: GatewayFeatures): { features: G
 	return { features: resolved, implied };
 }
 
-/** The Nitro entry must default-export the HTTP client, which the sharder's manager process never has. */
+/** Nitro serves the client the entry hands to `listen()`, which the sharder's manager process never has. */
 export const SHARDER_WITH_NITRO_ERROR =
 	'--sharder cannot be combined with --build vite-nitro: Nitro needs a client to forward requests to in every process.';
 

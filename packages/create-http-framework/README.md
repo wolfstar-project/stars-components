@@ -145,7 +145,7 @@ my-discord-bot/
 `--build vite` builds the bot with [Vite](https://vite.dev), one file in `dist/` per source file as `tsdown` does, and `--build vite-nitro` hands it to [Nitro](https://nitro.build), which writes a deployable `.output/` (the `node-server` preset, pinned in `stars.config.ts`). Both are TypeScript only and turn on `experimental.enableVite` (and `enableNitro`) in the generated `stars.config.ts`.
 
 - `src/main.ts` imports and loads the example commands explicitly, since Nitro bundles the bot into one file with no `commands` directory to scan. Add your own commands there.
-- With Nitro, `src/main.ts` default-exports the client instead of calling `listen()`, and the port comes from `PORT` in `.env`.
+- With Nitro, `src/main.ts` still calls `client.listen()` (or `client.start()` with `--gateway`), as a `node:http` bot does: the server entry Nitro generates takes the client, and Nitro listens on `HTTP_ADDRESS`:`HTTP_PORT` unless the platform sets `PORT` or `NITRO_PORT`.
 - `main` and `start` are wired to the `node-server` preset's output, `.output/server/index.mjs`. Changing `nitro.preset` to target another platform means deploying that platform's `.output/` instead of running `npm start` — and with `--gateway`, only a preset that keeps a server alive will hold the gateway connection open.
 - Nitro cannot be combined with `--sharder`: the sharder's manager process has no client for Nitro to forward requests to.
 

@@ -250,12 +250,12 @@ describe('--env varlock', () => {
 			expect(schema).toContain('SHARDER_CLUSTERS=2');
 		});
 
-		test('uses PORT, not HTTP_PORT, for Nitro', async () => {
+		test('declares HTTP_PORT for Nitro too, whose server takes the port listen() is given', async () => {
 			await processTemplate(directory, templateContext({ varlock: true, buildTool: 'vite-nitro' }));
 
 			const schema = await read('.env.schema');
-			expect(schema).toContain('PORT=3000');
-			expect(schema).not.toContain('HTTP_PORT');
+			expect(schema).toContain('HTTP_PORT=3000');
+			expect(schema).not.toMatch(/^PORT=/m);
 		});
 
 		test('writes the schema for a JavaScript project too, which has no augments file', async () => {

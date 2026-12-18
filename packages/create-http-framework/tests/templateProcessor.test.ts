@@ -589,25 +589,22 @@ describe('gateway, cache and sharder templates', () => {
 		expect(main).toContain('await client.start({ listen: { address, port }, load: { baseUserDirectory: null } });');
 	});
 
-	test('GIVEN vite-nitro THEN main default-exports the client and never listens', async () => {
+	test('GIVEN vite-nitro THEN main listens as a node:http bot does, with no default export', async () => {
 		await processTemplate(outputDir, makeContext({ buildTool: 'vite-nitro' }));
 
 		const main = await read('src/main.ts');
-		expect(main).toContain('export default client;');
-		expect(main).not.toContain('client.listen');
-		expect(main).not.toContain('createStarsBanner');
-		expect(await read('.env')).toContain('PORT=3000');
-		expect(await read('.env')).not.toContain('HTTP_PORT');
+		expect(main).toContain('await client.listen({ address, port });');
+		expect(main).not.toContain('export default');
+		expect(await read('.env')).toContain('HTTP_PORT=3000');
 		expect(await read('.gitignore')).toContain('.output/');
 	});
 
-	test('GIVEN vite-nitro and the gateway THEN the gateway connects and the client is default-exported', async () => {
+	test('GIVEN vite-nitro and the gateway THEN the client starts as a node:http bot does, with no default export', async () => {
 		await processTemplate(outputDir, makeContext({ buildTool: 'vite-nitro', gateway: true }));
 
 		const main = await read('src/main.ts');
-		expect(main).toContain('await client.connect();');
-		expect(main).toContain('export default client;');
-		expect(main).not.toContain('client.start');
+		expect(main).toContain('await client.start({ listen: { address, port }, load: { baseUserDirectory: null } });');
+		expect(main).not.toContain('export default');
 	});
 
 	test('GIVEN a JavaScript project THEN the build tool is ignored', async () => {

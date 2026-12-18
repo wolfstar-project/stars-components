@@ -10,18 +10,12 @@ import { setup } from './lib/setup/all.js';
 {{#if cache}}
 import { createCache } from './lib/cache.js';
 {{/if}}
-{{#unless nitro}}
 import { envParseInteger, envParseString } from '@wolfstar/env-utilities';
-{{/unless}}
 import { container } from '@wolfstar/http-framework';
 import { GatewayClient } from '@wolfstar/plugin-gateway';
-{{#unless nitro}}
 import { createStarsBanner } from '@wolfstar/start-banner';
-{{/unless}}
 import { GatewayIntentBits } from 'discord-api-types/v10';
-{{#unless nitro}}
 import { morning } from 'gradient-string';
-{{/unless}}
 {{#if vite}}
 {{#each commands}}
 import { {{className}} } from './commands/{{file}}.js';
@@ -58,24 +52,19 @@ const client = new GatewayClient({
 client.on('error', (error) => container.logger.error(error));
 {{#if vite}}
 
-// The bundle is a single file, so there is no `commands` directory next to it to scan: load the pieces explicitly.
+// The pieces are loaded explicitly, so the same code runs from a bundle with no `commands` directory to scan (Nitro).
 {{#each commands}}
 await container.stores.loadPiece({ name: '{{file}}', piece: {{className}}, store: 'commands' });
 {{/each}}
 {{/if}}
-{{#if nitro}}
-
-await client.load({ baseUserDirectory: null });
-// Nitro answers the HTTP interactions (see the default export), the gateway connection stays with this process: run it
-// on a preset that keeps a server alive, such as `node-server`.
-await client.connect();
-
-export default client;
-{{else}}
 
 const address = envParseString('HTTP_ADDRESS', '0.0.0.0');
 const port = envParseInteger('HTTP_PORT', {{port}});
 // Loads the pieces, starts the HTTP interactions endpoint, then connects every gateway shard.
+{{#if nitro}}
+// Under Nitro the endpoint binds no port: Nitro serves the client, and the gateway connection stays with this process,
+// so run it on a preset that keeps a server alive, such as `node-server`.
+{{/if}}
 await client.start({ listen: { address, port }{{#if vite}}, load: { baseUserDirectory: null }{{/if}} });
 
 console.log(
@@ -93,4 +82,3 @@ console.log(
 );
 
 container.logger.info('Ready');
-{{/if}}

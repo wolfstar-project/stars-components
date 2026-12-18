@@ -353,7 +353,7 @@ async function main(): Promise<void> {
 	let wantsTunnel: boolean;
 	let wantsVarlock: boolean;
 
-	// Nitro forwards requests to a default-exported client, which the sharder's manager process never has.
+	// Nitro serves the client the entry hands to `listen()`, which the sharder's manager process never has.
 	const nitro = language === 'ts' && isNitroBuild(buildTool);
 
 	if (nonInteractive) {
