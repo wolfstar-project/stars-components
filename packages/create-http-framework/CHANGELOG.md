@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.12.1
+
+### Patch Changes
+
+- [#477](https://github.com/wolfstar-project/stars-components/pull/477) [`502c79d`](https://github.com/wolfstar-project/stars-components/commit/502c79d0058af5fb96add75e606d390dcde1bbcc) - Drop the unused `IntegerString` import from the generated `src/lib/types/augments.ts`. Inside `declare module '@wolfstar/env-utilities'` the name already resolves to that module's export, so `stars typecheck` failed with TS6196 under `noUnusedLocals`. Thanks [@RedStar071](https://github.com/RedStar071)!
+
 ## 2.12.0
 
 ### Minor Changes
