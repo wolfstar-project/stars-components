@@ -2,8 +2,8 @@ import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 
 import { processTemplate, resolveFeatureDirs, type TemplateContext } from '../src/tools/templateProcessor.js';
@@ -347,10 +347,11 @@ describe('processTemplate', () => {
 			})
 		);
 
-		const tsc = fileURLToPath(new URL('../node_modules/.bin/tsc', import.meta.url));
-		const result = await execFileAsync(tsc, ['-p', join(outputDir, 'tsconfig.check.json')]).then(
+		// The bin is a Node script: run it with Node, which works on Windows too, where it has no shebang support.
+		const tsc = join(dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
+		const result = await execFileAsync(process.execPath, [tsc, '-p', join(outputDir, 'tsconfig.check.json')]).then(
 			() => '',
-			(error: { stdout: string }) => error.stdout
+			(error: Error & { stdout?: string }) => error.stdout || error.message
 		);
 		expect(result).toBe('');
 	});
