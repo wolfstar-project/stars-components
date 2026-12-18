@@ -1,5 +1,11 @@
 # @wolfstar/discord-utilities
 
+## 0.1.5
+
+### Patch Changes
+
+- [#467](https://github.com/wolfstar-project/stars-components/pull/467) [`00c03a1`](https://github.com/wolfstar-project/stars-components/commit/00c03a18fd8b99b9e08d8c9603e458a2ca84fd63) - Add `OverflowMenuLimits` and `MenuActionItemLimits` for Discord's overflow menu (Components V2). Thanks [@RedStar071](https://github.com/RedStar071)!
+
 ## 0.1.4
 
 ### Patch Changes

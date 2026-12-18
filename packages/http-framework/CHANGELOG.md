@@ -1,5 +1,16 @@
 # Changelog
 
+## 7.2.0
+
+### Minor Changes
+
+- [#467](https://github.com/wolfstar-project/stars-components/pull/467) [`00c03a1`](https://github.com/wolfstar-project/stars-components/commit/00c03a18fd8b99b9e08d8c9603e458a2ca84fd63) - Handle clicks on overflow menu items (Components V2): a `MenuActionItem` interaction now reaches the interaction handler named by its `custom_id` as a `MessageComponentMenuActionItemInteraction`, instead of throwing `Unsupported message component interaction`. `interaction.isMenuActionItem()` narrows a handler's interaction to it, every message component interaction gains a `customId` getter, and a component interaction without a `custom_id` is answered with `400` instead of throwing. Thanks [@RedStar071](https://github.com/RedStar071)!
+
+### Patch Changes
+
+- Updated dependencies [[`00c03a1`](https://github.com/wolfstar-project/stars-components/commit/00c03a18fd8b99b9e08d8c9603e458a2ca84fd63)]:
+    - @wolfstar/discord-utilities@0.1.5
+
 ## 7.1.0
 
 ### Minor Changes
