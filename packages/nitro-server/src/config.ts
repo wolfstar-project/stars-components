@@ -75,9 +75,32 @@ export async function createNitroViteConfig(
  * `afterListen()` run, since it never calls `listen()`.
  *
  * The project's entry is imported dynamically: a static import is evaluated before the host is registered.
+ *
+ * On `node:http`, `SIGINT` and `SIGTERM` end the process unless the project handles them. Nitro's `node-server` handles
+ * both to close its server gracefully, then returns, so a gateway connection or a Redis client kept the process alive.
+ * The entry notes the signal, and once Nitro's `close` hook runs it exits with the code the signal would give, unless the
+ * project's entry added its own handler for that signal, which then decides. When nothing else handles the signal (Nitro
+ * turns its graceful shutdown off under `CI` or `TEST`), the entry raises it again, so Node ends the process as before.
  */
 export function createNitroEntry(entry: string): string {
 	return [
+		'import { useNitroHooks } from "nitro/app";',
+		'const exitSignals = { SIGINT: 2, SIGTERM: 15 };',
+		'const proc = typeof globalThis.process?.on === "function" ? globalThis.process : null;',
+		'let ownedSignals = new Set();',
+		'let exitOnClose = false;',
+		'const onExitSignal = (signal) => {',
+		'	if (proc.listenerCount(signal) === 1) {',
+		'		proc.off(signal, onExitSignal);',
+		'		proc.kill(proc.pid, signal);',
+		'		return;',
+		'	}',
+		'	if (exitOnClose || ownedSignals.has(signal)) return;',
+		'	exitOnClose = true;',
+		'	useNitroHooks().hook("close", () => proc.exit(128 + exitSignals[signal]));',
+		'};',
+		'const listenersBefore = new Map();',
+		'if (proc) for (const signal of Object.keys(exitSignals)) listenersBefore.set(signal, new Set(proc.listeners(signal)));',
 		'const host = {',
 		'	client: null,',
 		'	postPath: undefined,',
@@ -95,6 +118,11 @@ export function createNitroEntry(entry: string): string {
 		'const client = host.client ?? exported;',
 		'if (typeof client?.fetch !== "function") throw new TypeError("The Stars Nitro entry must call client.listen(), or default-export an object with fetch(request).");',
 		'if (host.client === null && typeof client.afterListen === "function") await client.afterListen();',
+		'if (proc) {',
+		'	const projectHandles = (signal) => proc.listeners(signal).some((listener) => !listenersBefore.get(signal).has(listener));',
+		'	ownedSignals = new Set(Object.keys(exitSignals).filter(projectHandles));',
+		'	for (const signal of Object.keys(exitSignals)) proc.on(signal, onExitSignal);',
+		'}',
 		'export default { fetch: (request) => (host.client === null ? client.fetch(request) : client.fetch(request, { postPath: host.postPath })) };'
 	].join('\n');
 }
