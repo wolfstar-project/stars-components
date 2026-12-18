@@ -1,5 +1,5 @@
 {{#if i18n}}
-import '@wolfstar/plugin-i18next/register';
+import i18nPlugin from '@wolfstar/plugin-i18next/plugin';
 {{/if}}
 import { setup } from './lib/setup/all.js';
 import { envParseInteger, envParseString } from '@wolfstar/env-utilities';
@@ -10,6 +10,7 @@ import { morning } from 'gradient-string';
 await setup();
 
 const client = new Client({{#if i18n}}{
+	plugins: [i18nPlugin()],
 	i18n: {
 		defaultLanguageDirectory: new URL('locales', import.meta.url).pathname,
 		defaultName: 'en-US'
