@@ -1,5 +1,11 @@
 # Changelog
 
+## 7.3.1
+
+### Patch Changes
+
+- [#488](https://github.com/wolfstar-project/stars-components/pull/488) [`0f93253`](https://github.com/wolfstar-project/stars-components/commit/0f93253bfcd2a5f2186d612775ee73e2e187b584) - Log why a command synchronization failed. Each failed scope now writes one warning with what it was doing, the command, and the reason Discord gave, such as `Commands: could not update /prune in global scope: Invalid Form Body; name[APPLICATION_COMMAND_TOO_LARGE]: Command exceeds maximum size (8000) (code 50035)`. Before, the log said only `1 scopes failed`: the causes stayed in the `AggregateError`, whose message is all a logger prints. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
 ## 7.3.0
 
 ### Minor Changes
