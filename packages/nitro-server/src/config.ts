@@ -81,6 +81,13 @@ export async function createNitroViteConfig(
  * The entry notes the signal, and once Nitro's `close` hook runs it exits with the code the signal would give, unless the
  * project's entry added its own handler for that signal, which then decides. When nothing else handles the signal (Nitro
  * turns its graceful shutdown off under `CI` or `TEST`), the entry raises it again, so Node ends the process as before.
+ *
+ * A shard manager that forks the same script into `node:cluster` workers (the `ClusterStrategy` of
+ * `@wolfstar/plugin-sharder`) runs under Nitro too. The entry asks srvx for a shared handle (`exclusive: false`, as
+ * Nitro's `node-cluster` preset does), so the workers listen on one port and the primary balances the connections. A
+ * cluster primary that forked workers and has no client serves nothing: its entry never settles, so Nitro never opens a
+ * server there, and the process exits with its own code once nothing is left to run. An entry with no client and no
+ * worker still gets the `TypeError`.
  */
 export function createNitroEntry(entry: string): string {
 	return [
@@ -116,6 +123,11 @@ export function createNitroEntry(entry: string): string {
 		'globalThis[Symbol.for("stars:listen-host")] = host;',
 		`const { default: exported } = await import(${JSON.stringify(entry)});`,
 		'const client = host.client ?? exported;',
+		'const cluster = proc?.getBuiltinModule?.("node:cluster");',
+		'if (typeof client?.fetch !== "function" && cluster?.isPrimary && Object.keys(cluster.workers ?? {}).length > 0) {',
+		'	proc.once("beforeExit", (code) => proc.exit(code));',
+		'	await new Promise(() => {});',
+		'}',
 		'if (typeof client?.fetch !== "function") throw new TypeError("The Stars Nitro entry must call client.listen(), or default-export an object with fetch(request).");',
 		'if (host.client === null && typeof client.afterListen === "function") await client.afterListen();',
 		'if (proc) {',
@@ -123,6 +135,6 @@ export function createNitroEntry(entry: string): string {
 		'	ownedSignals = new Set(Object.keys(exitSignals).filter(projectHandles));',
 		'	for (const signal of Object.keys(exitSignals)) proc.on(signal, onExitSignal);',
 		'}',
-		'export default { fetch: (request) => (host.client === null ? client.fetch(request) : client.fetch(request, { postPath: host.postPath })) };'
+		'export default { node: { exclusive: false }, fetch: (request) => (host.client === null ? client.fetch(request) : client.fetch(request, { postPath: host.postPath })) };'
 	].join('\n');
 }
