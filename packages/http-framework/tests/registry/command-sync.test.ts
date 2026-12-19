@@ -152,6 +152,8 @@ describe('ApplicationCommandRegistry.sync', () => {
 			Routes.applicationGuildCommands('123', '789')
 		]);
 		expect(post).toHaveBeenCalledExactlyOnceWith(Routes.applicationGuildCommands('123', '789'), expect.anything());
+		expect(warn).toHaveBeenCalledWith('Commands: could not read the deployed commands in global scope: Discord unavailable');
+		expect(warn).toHaveBeenCalledWith('Commands: could not read the deployed commands in guild 456: Missing access');
 		expect(warn).toHaveBeenCalledWith('Commands: partial synchronization (1 created, 0 updated, 0 removed, 0 unchanged); 2 scopes failed');
 		expect(info).not.toHaveBeenCalled();
 	});
@@ -168,7 +170,38 @@ describe('ApplicationCommandRegistry.sync', () => {
 			Routes.applicationCommands('123'),
 			Routes.applicationGuildCommands('123', '456')
 		]);
+		expect(warn).toHaveBeenCalledWith('Commands: could not create /new in global scope: Rate limit exhausted');
 		expect(warn).toHaveBeenCalledWith('Commands: partial synchronization (2 created, 0 updated, 0 removed, 0 unchanged); 1 scopes failed');
+	});
+
+	test('logs the code and every line of the error Discord gives for a command it refuses', async () => {
+		const { registry, get, patch, warn } = fixture();
+		get.mockResolvedValue([deployed({ ...ping, description: 'old' })]);
+		const cause = Object.assign(new Error('Invalid Form Body\nname[APPLICATION_COMMAND_TOO_LARGE]: Command exceeds maximum size (8000)'), {
+			code: 50035
+		});
+		patch.mockRejectedValueOnce(cause);
+		await expect(registry.sync()).rejects.toBeInstanceOf(AggregateError);
+		expect(warn).toHaveBeenCalledWith(
+			'Commands: could not update /ping in global scope: Invalid Form Body; name[APPLICATION_COMMAND_TOO_LARGE]: Command exceeds maximum size (8000) (code 50035)'
+		);
+	});
+
+	test('keeps synchronizing when a scope fails with a value that cannot be printed', async () => {
+		const { registry, get, post, warn } = fixture();
+		vi.mocked(registry.getLoadedGuildCommands).mockReturnValue(new Collection([['456', [ping]]]));
+		get.mockRejectedValueOnce(Object.create(null));
+		await expect(registry.sync()).rejects.toBeInstanceOf(AggregateError);
+		expect(warn).toHaveBeenCalledWith('Commands: could not read the deployed commands in global scope: a value that cannot be printed');
+		expect(post).toHaveBeenCalledExactlyOnceWith(Routes.applicationGuildCommands('123', '456'), expect.anything());
+	});
+
+	test('names a context menu command without a slash', async () => {
+		const { registry, post, warn } = fixture();
+		vi.mocked(registry.getLoadedGlobalCommands).mockReturnValue([{ type: 2, name: 'Report User' }]);
+		post.mockRejectedValueOnce(new Error('Missing access'));
+		await expect(registry.sync()).rejects.toBeInstanceOf(AggregateError);
+		expect(warn).toHaveBeenCalledWith('Commands: could not create "Report User" in global scope: Missing access');
 	});
 
 	test('continues dry-run comparisons after a failed scope without writing or reporting applied changes', async () => {
