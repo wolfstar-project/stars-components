@@ -322,6 +322,8 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 
 		const errors: Error[] = [];
 		for (const [guildId, commands] of scopes) {
+			// What the scope was doing when it failed, for the log:
+			let step = 'read the deployed commands';
 			try {
 				const deployed = await this.fetchDeployed(guildId);
 				const remote = new Map(deployed.map((command) => [`${command.type}:${command.name}`, command]));
@@ -336,6 +338,7 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 						continue;
 					}
 					if (options.onConflict !== 'log') {
+						step = `${old ? 'update' : 'create'} ${describeCommand(command)}`;
 						const data = { body, authPrefix: this.#authPrefix };
 						const entry = (
 							old ? await this.#rest!.patch(this.#route(guildId, old.id), data) : await this.#rest!.post(this.#route(guildId), data)
@@ -347,13 +350,17 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 				}
 				if (options.removeUnknown) {
 					for (const command of remote.values()) {
-						if (options.onConflict !== 'log')
+						if (options.onConflict !== 'log') {
+							step = `remove ${describeCommand(command)}`;
 							await this.#rest!.delete(this.#route(guildId, command.id), { authPrefix: this.#authPrefix });
+						}
 						result.removed++;
 					}
 				}
 			} catch (cause) {
 				const scope = guildId === null ? 'global scope' : `guild ${guildId}`;
+				// The AggregateError keeps the cause, but a logger prints its message only:
+				this.#logger.warn(`Commands: could not ${step} in ${scope}: ${describeCause(cause)}`);
 				errors.push(new Error(`Failed to synchronize commands in ${scope}`, { cause }));
 			}
 		}
@@ -445,6 +452,19 @@ export namespace ApplicationCommandRegistry {
 		clientId: Snowflake;
 		authPrefix?: RequestAuthPrefix;
 	}
+}
+
+/** How a log names a command: `/name` for a slash command, `"Name"` for a context menu command. */
+function describeCommand(command: { type?: ApplicationCommandType; name: string }): string {
+	return (command.type ?? ApplicationCommandType.ChatInput) === ApplicationCommandType.ChatInput ? `/${command.name}` : `"${command.name}"`;
+}
+
+/** The reason of a failure on one line, with the JSON error code Discord gave, as `50035`. */
+function describeCause(cause: unknown): string {
+	if (!(cause instanceof Error)) return String(cause);
+	const message = cause.message.split('\n').join('; ');
+	const { code } = cause as { code?: unknown };
+	return typeof code === 'number' || typeof code === 'string' ? `${message} (code ${code})` : message;
 }
 
 export const applicationCommandRegistry = new ApplicationCommandRegistry();
