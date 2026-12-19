@@ -1,5 +1,12 @@
 # with-sharder
 
+## 0.0.27
+
+### Patch Changes
+
+- Updated dependencies [[`0f93253`](https://github.com/wolfstar-project/stars-components/commit/0f93253bfcd2a5f2186d612775ee73e2e187b584)]:
+    - @wolfstar/http-framework@7.3.1
+
 ## 0.0.26
 
 ### Patch Changes

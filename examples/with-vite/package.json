@@ -1,6 +1,6 @@
 {
 	"name": "with-vite",
-	"version": "0.0.26",
+	"version": "0.0.27",
 	"private": true,
 	"description": "WolfStar HTTP bot example built with Vite through experimental.enableVite",
 	"type": "module",
