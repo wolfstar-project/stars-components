@@ -187,6 +187,15 @@ describe('ApplicationCommandRegistry.sync', () => {
 		);
 	});
 
+	test('keeps synchronizing when a scope fails with a value that cannot be printed', async () => {
+		const { registry, get, post, warn } = fixture();
+		vi.mocked(registry.getLoadedGuildCommands).mockReturnValue(new Collection([['456', [ping]]]));
+		get.mockRejectedValueOnce(Object.create(null));
+		await expect(registry.sync()).rejects.toBeInstanceOf(AggregateError);
+		expect(warn).toHaveBeenCalledWith('Commands: could not read the deployed commands in global scope: a value that cannot be printed');
+		expect(post).toHaveBeenCalledExactlyOnceWith(Routes.applicationGuildCommands('123', '456'), expect.anything());
+	});
+
 	test('names a context menu command without a slash', async () => {
 		const { registry, post, warn } = fixture();
 		vi.mocked(registry.getLoadedGlobalCommands).mockReturnValue([{ type: 2, name: 'Report User' }]);

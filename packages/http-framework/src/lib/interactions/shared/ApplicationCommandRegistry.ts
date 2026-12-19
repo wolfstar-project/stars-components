@@ -461,7 +461,14 @@ function describeCommand(command: { type?: ApplicationCommandType; name: string 
 
 /** The reason of a failure on one line, with the JSON error code Discord gave, as `50035`. */
 function describeCause(cause: unknown): string {
-	if (!(cause instanceof Error)) return String(cause);
+	if (!(cause instanceof Error)) {
+		try {
+			return String(cause);
+		} catch {
+			// A value with no string conversion, such as `Object.create(null)`: the log must not throw inside the catch.
+			return 'a value that cannot be printed';
+		}
+	}
 	const message = cause.message.split('\n').join('; ');
 	const { code } = cause as { code?: unknown };
 	return typeof code === 'number' || typeof code === 'string' ? `${message} (code ${code})` : message;
