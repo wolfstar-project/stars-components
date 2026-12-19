@@ -10,12 +10,13 @@ import {
 	type APIEmbedField
 } from 'discord-api-types/v10';
 import { cpus, uptime } from 'node:os';
+import { setInfoAvailability } from '../lib/availability.js';
 import { averageCpuUsage } from '../lib/cpu.js';
 import { getInvite, getRepository } from '../lib/information.js';
 
 type TranslateFn = TFunction;
 
-@RegisterCommand((builder) => applyLocalizedBuilder(builder, 'commands/shared:info'))
+@RegisterCommand((builder) => setInfoAvailability(applyLocalizedBuilder(builder, 'commands/shared:info')))
 export class SharedCommand extends Command {
 	public override chatInputRun(interaction: Command.ChatInputInteraction) {
 		const t = getSupportedUserLanguageT(interaction) as TranslateFn;
