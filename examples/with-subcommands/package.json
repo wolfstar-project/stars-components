@@ -1,6 +1,6 @@
 {
 	"name": "with-subcommands",
-	"version": "0.0.50",
+	"version": "0.0.51",
 	"private": true,
 	"description": "WolfStar HTTP bot example with chat-input subcommands",
 	"type": "module",
