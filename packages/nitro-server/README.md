@@ -17,7 +17,11 @@ instead still works, and the server entry runs its `afterListen()` before the fi
 - The plugins that start from that hook (`@wolfstar/plugin-api`, `@wolfstar/plugin-broker`,
   `@wolfstar/plugin-scheduled-tasks`) and the gateway connection of `@wolfstar/plugin-gateway` need a process that stays
   alive. Use a preset that keeps a server running, such as `node-server`.
-- `@wolfstar/plugin-sharder` cannot be used: its manager process has no client for Nitro to forward requests to.
+- `@wolfstar/plugin-sharder` works with its `ClusterStrategy` when the shards run the same script as the manager, with
+  the `node-server` preset of Nitro `3.0.261029-rc` or later. Every `node:cluster` worker listens on the same port, and the
+  manager opens no server. Build with `stars build` and start `.output/server/index.mjs`. `stars dev` cannot fork the
+  shards, so keep the sharder off in development. The other strategies are not supported: the manager would get no client
+  and fail on start.
 
 ## Programmatic usage
 
