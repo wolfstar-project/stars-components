@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.5
+
+### Patch Changes
+
+- [#483](https://github.com/wolfstar-project/stars-components/pull/483) [`1f25e98`](https://github.com/wolfstar-project/stars-components/commit/1f25e98079bbe1d7e1570fc3dd408fe15a9531de) - Give `/info` explicit contexts (servers, direct messages with the bot, other private channels) and integration types (server and user install). Without them, Discord kept the contexts the command was first deployed with, and the command registry updated `/info` at every start. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
 ## 3.1.4
 
 ### Patch Changes
