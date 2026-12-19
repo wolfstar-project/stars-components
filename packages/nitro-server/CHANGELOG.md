@@ -1,5 +1,11 @@
 # @wolfstar/nitro-server
 
+## 0.4.0
+
+### Minor Changes
+
+- [#484](https://github.com/wolfstar-project/stars-components/pull/484) [`33d0dba`](https://github.com/wolfstar-project/stars-components/commit/33d0dba334a8872586dd2590e92d07b5fd58e6d8) - The Nitro entry runs a `node:cluster` shard manager, such as the `ClusterStrategy` of `@wolfstar/plugin-sharder`. The workers share one port, and the primary opens no server and exits once no shard is left. Needs Nitro `3.0.261029-rc` or later. Thanks [@RedStar071](https://github.com/RedStar071)!
+
 ## 0.3.1
 
 ### Patch Changes

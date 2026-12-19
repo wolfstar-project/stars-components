@@ -1,5 +1,12 @@
 # @wolfstar/cli
 
+## 3.0.5
+
+### Patch Changes
+
+- Updated dependencies [[`33d0dba`](https://github.com/wolfstar-project/stars-components/commit/33d0dba334a8872586dd2590e92d07b5fd58e6d8)]:
+    - @wolfstar/nitro-server@0.4.0
+
 ## 3.0.4
 
 ### Patch Changes
