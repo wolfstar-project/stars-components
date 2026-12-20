@@ -60,14 +60,14 @@
 	},
 	"dependencies": {
 		"@wolfstar/schema": "workspace:^",
-		"srvx": "^1.0.9"
+		"srvx": "^1.0.10"
 	},
 	"devDependencies": {
 		"@vitest/coverage-v8": "^5.1.2",
 		"golar": "^0.1.11",
-		"tsdown": "^0.23.9",
+		"tsdown": "^0.23.10",
 		"typescript": "~7.0.2",
-		"vite": "^8.4.2",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	},
 	"peerDependencies": {
