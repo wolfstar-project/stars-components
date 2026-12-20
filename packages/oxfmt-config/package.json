@@ -48,8 +48,8 @@
 	},
 	"devDependencies": {
 		"golar": "^0.1.11",
-		"oxfmt": "0.82.0",
-		"tsdown": "^0.23.9",
+		"oxfmt": "0.83.0",
+		"tsdown": "^0.23.10",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {

@@ -69,12 +69,12 @@
 		"@discordjs/builders": "^1.15.0",
 		"@discordjs/collection": "^2.1.1",
 		"@sapphire/pieces": "^5.0.2",
-		"@sentry/node": "^11.25.0",
+		"@sentry/node": "^11.27.0",
 		"@wolfstar/env-utilities": "workspace:^",
 		"@wolfstar/http-framework": "workspace:^",
-		"@wolfstar/plugin-i18next": "4.0.1",
+		"@wolfstar/plugin-i18next": "4.0.3",
 		"discord-api-types": "^0.38.8",
-		"i18next": "^27.2.11",
+		"i18next": "^27.2.13",
 		"tslib": "^2.9.1"
 	},
 	"devDependencies": {

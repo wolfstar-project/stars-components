@@ -61,7 +61,7 @@
 	"dependencies": {
 		"@wolfstar/schema": "workspace:^",
 		"@wolfstar/vite-server": "workspace:^",
-		"chokidar": "^6.0.0",
+		"chokidar": "^6.0.1",
 		"picomatch": "^4.0.7"
 	},
 	"devDependencies": {
@@ -69,9 +69,9 @@
 		"@vitest/coverage-v8": "^5.1.2",
 		"golar": "^0.1.11",
 		"nitro": "^3.0.261211-rc",
-		"tsdown": "^0.23.9",
+		"tsdown": "^0.23.10",
 		"typescript": "~7.0.2",
-		"vite": "^8.4.2",
+		"vite": "^8.4.4",
 		"vitest": "^5.1.2"
 	},
 	"peerDependencies": {
