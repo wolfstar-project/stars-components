@@ -282,9 +282,25 @@ Applies to any agent running in a cloud VM (Cursor Cloud, Claude Code on the web
 - CLI integration tests alias both packages to source so CI can run tests before a build.
 - `experimental.enableNitro` is implemented (`packages/cli/src/builders/nitro.ts`), no longer an
   `EXPERIMENT_UNAVAILABLE` refusal — it wires a `NitroBuilder` into `stars dev`/`stars build` on top of Nitro v3's own
-  Vite plugin (Nitro v3 requires Vite 8), reusing the project's Vite config and adding a generated server entry that
-  wraps the `@wolfstar/http-framework` `Client` in `createFetchHandler` (from `@wolfstar/http-framework/fetch`),
-  producing a `.output/` deployable to any Nitro preset instead of a `node:http` process.
+  Vite plugin (Nitro v3 requires Vite 8), reusing the project's Vite config and producing a `.output/` deployable to
+  any Nitro preset. The generated server entry (`createNitroEntry` in `packages/nitro-server/src/config.ts`, #474)
+  registers the `@wolfstar/http-framework` listen host (see Command registration, #315, above) before importing the
+  project's entry dynamically, so an unchanged `node:http` `main.ts` (`client.listen()`, or a default export with
+  `fetch(request)`) runs under Nitro — no `createFetchHandler` wrapper needed, the generated entry's own `fetch`
+  answers every request and runs `afterListen()` itself when the project didn't call `listen()`. Use a preset that
+  keeps a process running, such as `node-server`, for plugins that start from `postListen` (`@wolfstar/plugin-api`/
+  `-broker`/`-scheduled-tasks`) or keep a gateway connection (`@wolfstar/plugin-gateway`).
+- On `node:http`, `SIGINT`/`SIGTERM` end the process unless the project handles them; Nitro's `node-server` preset
+  only closed its own server and returned, so a gateway connection or a Redis client kept the process alive until
+  `SIGKILL` (#480). The generated entry now notes the signal and, once Nitro's `close` hook runs, exits with the
+  code the signal would give, unless the project's own entry already added a handler for that signal.
+- `@wolfstar/plugin-sharder`'s `ClusterStrategy` runs under Nitro's `node-server` preset with Nitro `3.0.261029-rc`
+  or later (#484), when the shards run the same script as the manager: the entry asks for a shared `node:cluster`
+  handle (`exclusive: false`), so every worker listens on one port and the primary — which has no client — opens no
+  server and exits once no shard is left. `stars dev` cannot fork the shards, so keep the sharder off in
+  development; the sharder's other strategies remain unsupported under Nitro (their manager process gets no client
+  to forward requests to), and `@wolfstar/create-http-framework --build vite-nitro` still refuses `--sharder` at
+  scaffold time for that reason.
 
 <!-- BEGIN:turborepo-agent-rules -->
 
