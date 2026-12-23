@@ -22,12 +22,33 @@ The shared commands used for Star Network's HTTP-only bots.
 
 - Define `locales/{{lng}}/commands/shared:infoEmbedDescription` as a string. This is the content displayed in `/info`'s embed description.
 - Define the information variables.
-- Importing `@wolfstar/shared-http-pieces/register` registers a `preGenericsInitialization` hook
-  that adds this package's bundled locales and `commands/shared` namespace to your `Client`'s i18n
-  configuration automatically, while retaining the consumer's own locale path and namespaces. As
-  long as it's imported before `new Client(...)` — before or after `@wolfstar/plugin-i18next/register`,
-  which the Stars CLI injects on its own — no manual wiring is required. The resolved path
-  is also exported as `localesPath`, if you need it directly.
+- Activate [`@wolfstar/plugin-i18next`](https://www.npmjs.com/package/@wolfstar/plugin-i18next) 5 yourself (a peer
+  dependency): this package does not do it. See [Internationalization](#internationalization).
+- Importing `@wolfstar/shared-http-pieces/register` adds this package's bundled locales and `commands/shared` namespace
+  to your `Client`'s `i18n` option, while retaining the consumer's own locale path and namespaces. Import it before
+  `new Client(...)`. The resolved path is also exported as `localesPath`, if you need it directly.
+
+## Internationalization
+
+With the Stars CLI, list the plugin's module in `modules`:
+
+```ts
+// stars.config.ts
+import { defineConfig } from '@wolfstar/http-framework/config';
+
+export default defineConfig({ modules: ['@wolfstar/plugin-i18next/module', '@wolfstar/shared-http-pieces'] });
+```
+
+Without it, pass the plugin's factory to the client:
+
+```ts
+import i18nPlugin from '@wolfstar/plugin-i18next/plugin';
+import '@wolfstar/shared-http-pieces/register';
+
+const client = new Client({ plugins: [i18nPlugin()], i18n: { defaultName: 'en-US' } });
+```
+
+In both cases, pass `i18n` to the `Client`: the shared locales are merged into that option.
 
 ## As a module
 
@@ -38,13 +59,12 @@ optional peer dependency):
 // stars.config.ts
 import { defineConfig } from '@wolfstar/http-framework/config';
 
-export default defineConfig({ modules: ['@wolfstar/shared-http-pieces'] });
+export default defineConfig({ modules: ['@wolfstar/plugin-i18next/module', '@wolfstar/shared-http-pieces'] });
 ```
 
 The module adds this package's locales with `ctx.addLocales` (the generated `stars:locales` plugin merges them into
 the `i18n` option before `@wolfstar/plugin-i18next` builds its handler, keeping the project's own languages) and
-registers the `@wolfstar/shared-http-pieces/pieces` plugin, which loads the shared commands and listeners and the
-plugin's own `register` entrypoint. Importing `@wolfstar/shared-http-pieces/register` keeps working; use one or the
+registers the `@wolfstar/shared-http-pieces/pieces` plugin, which loads the shared commands and listeners. Importing `@wolfstar/shared-http-pieces/register` keeps working; use one or the
 other, not both. Sentry and the information variables below are set up the same way either way.
 
 The module owns the `httpPieces` key of `stars.config` (`meta.configKey`, read by `@wolfstar/kit` 0.2 and later). It takes

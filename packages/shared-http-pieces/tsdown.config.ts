@@ -13,7 +13,6 @@ export default defineConfig({
 	// does). It does not apply to this build: without this, rolldown treats every local module as pure and
 	// tree-shakes away the `commands/_load.js` / `listeners/_load.js` imports that
 	// register pieces as a side effect, even though the built file is never dropped
-	// as a whole. `@wolfstar/plugin-i18next/register` is imported dynamically in
-	// register.ts (not statically), so it survives regardless of this setting.
+	// as a whole.
 	treeshake: { moduleSideEffects: 'no-external' }
 });

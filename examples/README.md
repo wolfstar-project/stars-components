@@ -34,7 +34,7 @@ stars.config.ts|js        # defineConfig({}): entry, build, env files and locale
 src/
   main.ts|js              # setup → new Client({ i18n }) → load → registerCommands → listen
   commands/               # Sapphire Command store
-  lib/setup/all.ts|js     # envRun + shared-http-pieces/register (activates plugin-i18next) + setRepository
+  lib/setup/all.ts|js     # envRun + shared-http-pieces/register + setRepository
   lib/i18n/LanguageKeys/  # JS only: key string constants
   locales/{{lng}}/{{ns}}.json
   .env                    # copied from .env.example (gitignored)

@@ -12,8 +12,8 @@ cp .env.example src/.env
 pnpm --filter with-i18n dev
 ```
 
-The plugin is activated by the `stars` CLI (it is a runtime dependency with a `register` entry) and by
-`@wolfstar/shared-http-pieces/register`; its `preLoad` hook initializes i18next before the commands are localized.
+`src/main.ts` activates the plugin with `plugins: [i18nPlugin()]`; its `preLoad` hook initializes i18next before the
+commands are localized. `@wolfstar/shared-http-pieces/register` adds the shared locales.
 
 ## Optional: checking translations with `i18next-cli`
 

@@ -1,6 +1,7 @@
 import { setup } from '#lib/setup/all.js';
 import { envParseInteger, envParseString } from '@wolfstar/env-utilities';
 import { Client, container } from '@wolfstar/http-framework';
+import i18nPlugin from '@wolfstar/plugin-i18next/plugin';
 import { registerCommands } from '@wolfstar/shared-http-pieces';
 import { createStarsBanner } from '@wolfstar/start-banner';
 import { morning } from 'gradient-string';
@@ -9,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 await setup();
 
 const client = new Client({
+	plugins: [i18nPlugin()],
 	i18n: {
 		defaultLanguageDirectory: fileURLToPath(new URL('./locales', import.meta.url)),
 		defaultName: 'en-US'

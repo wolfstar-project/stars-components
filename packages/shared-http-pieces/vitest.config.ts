@@ -4,8 +4,6 @@ import configShared from '../../vitest.shared.js';
 
 export default defineProject(
 	mergeConfig(configShared, {
-		// `src/register.ts` uses top-level await, which the shared `es2021` target cannot express.
-		oxc: { target: 'es2022' },
 		resolve: {
 			// Tests run before a build in CI, so workspace packages are resolved to their sources.
 			alias: [

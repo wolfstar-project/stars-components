@@ -6,7 +6,7 @@ Minimal HTTP Discord bot using the `@wolfstar/*` HTTP framework stack.
 
 - `@wolfstar/env-utilities` — load `src/.env` and typed parsers
 - `@wolfstar/shared-http-pieces/register` — shared `/info` + error listeners
-- `@wolfstar/plugin-i18next` — the `i18n` client option; `src/locales` is copied next to the build output
+- `@wolfstar/plugin-i18next` — activated in `src/main.ts` with `plugins: [i18nPlugin()]`, and configured by the `i18n` client option; `src/locales` is copied next to the build output
 - `@wolfstar/http-framework` — `Client` → `load()` → `listen()`
 - `registerCommands()` — guild push when `REGISTRY_GUILD_ID` is set, else global
 - `container.logger` (built into the framework) + `@wolfstar/start-banner` — logger and startup banner

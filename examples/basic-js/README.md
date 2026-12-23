@@ -12,6 +12,6 @@ pnpm --filter basic-js dev
 ```
 
 No build step: `stars dev` (with the empty [`stars.config.js`](./stars.config.js), `build.tool` resolves to
-`'none'`) runs `src/main.js` directly and restarts it on every change. Without a bundler the CLI cannot inject
-plugins' `register` entries, so `src/lib/setup/all.js` keeps importing `@wolfstar/shared-http-pieces/register`, which
-activates `@wolfstar/plugin-i18next`.
+`'none'`) runs `src/main.js` directly and restarts it on every change. `src/lib/setup/all.js` imports
+`@wolfstar/shared-http-pieces/register` for the shared pieces, and `src/main.js` activates
+`@wolfstar/plugin-i18next` with its `./plugin` factory.
