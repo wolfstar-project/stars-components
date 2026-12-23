@@ -48,7 +48,9 @@ import '@wolfstar/shared-http-pieces/register';
 const client = new Client({ plugins: [i18nPlugin()], i18n: { defaultName: 'en-US' } });
 ```
 
-In both cases, pass `i18n` to the `Client`: the shared locales are merged into that option.
+In both cases, pass `i18n` to the `Client`: the shared locales are merged into that option. Set
+`defaultLanguageDirectory`, `backend` and `i18next` there too, not in the plugin's factory or in the `i18n` key of
+`stars.config`: the merge cannot see those, and overwrites them.
 
 ## As a module
 
