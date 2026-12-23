@@ -490,9 +490,10 @@ the auto imports plugin, and copying `src/locales` to `dist/locales` are all fil
 (the [framework README](../http-framework#the-build-tsdown) lists every default). The `tsdown` block is for what they
 cannot know:
 
-Every `@wolfstar/plugin-*` package listed in the project's `dependencies` or `optionalDependencies` is activated
-automatically in bundler builds. `stars` injects its `/register` side-effect entrypoint before the application entry,
-so projects do not need to maintain bare imports such as `import '@wolfstar/plugin-i18next/register'`. Packages used
+A `@wolfstar/plugin-*` package listed in the project's `dependencies` or `optionalDependencies` is activated
+automatically in bundler builds if it exports a `/register` entrypoint: `stars` injects it before the application
+entry. A package without one, such as `@wolfstar/plugin-i18next` 5, is activated by the project, through `modules` in
+`stars.config` or `Client.use`. Packages used
 only for development are intentionally not activated from `devDependencies`.
 
 ```typescript
