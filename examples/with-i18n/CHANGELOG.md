@@ -1,5 +1,12 @@
 # with-i18n
 
+## 0.0.54
+
+### Patch Changes
+
+- Updated dependencies [[`4b7129e`](https://github.com/wolfstar-project/stars-components/commit/4b7129ebb34772736985ead140d528969bc81786)]:
+    - @wolfstar/shared-http-pieces@4.0.0
+
 ## 0.0.53
 
 ### Patch Changes

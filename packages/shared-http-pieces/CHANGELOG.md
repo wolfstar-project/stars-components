@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.0.0
+
+### Major Changes
+
+- [#495](https://github.com/wolfstar-project/stars-components/pull/495) [`4b7129e`](https://github.com/wolfstar-project/stars-components/commit/4b7129ebb34772736985ead140d528969bc81786) - Support `@wolfstar/plugin-i18next` 5, which removed its `./register` entrypoint.
+
+    This package no longer activates the i18next plugin, and `@wolfstar/plugin-i18next` `^5.0.0` is now a peer dependency. To upgrade:
+
+    - Add `@wolfstar/plugin-i18next@^5` to your dependencies.
+    - With the Stars CLI, list `@wolfstar/plugin-i18next/module` in `modules` in `stars.config`.
+    - Without it, pass `plugins: [i18nPlugin()]` from `@wolfstar/plugin-i18next/plugin` to the `Client`. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
 ## 3.1.5
 
 ### Patch Changes
