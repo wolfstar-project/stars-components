@@ -294,8 +294,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/http-framework
       '@wolfstar/plugin-i18next':
-        specifier: 4.0.1
-        version: 4.0.1(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@7.0.2)
+        specifier: 5.0.0
+        version: 5.0.0(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@7.0.2)
       '@wolfstar/shared-http-pieces':
         specifier: workspace:*
         version: link:../../packages/shared-http-pieces
@@ -334,8 +334,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/http-framework
       '@wolfstar/plugin-i18next':
-        specifier: 4.0.1
-        version: 4.0.1(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@5.8.3)
+        specifier: 5.0.0
+        version: 5.0.0(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@5.8.3)
       '@wolfstar/shared-http-pieces':
         specifier: workspace:*
         version: link:../../packages/shared-http-pieces
@@ -433,8 +433,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/http-framework
       '@wolfstar/plugin-i18next':
-        specifier: 4.0.1
-        version: 4.0.1(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@7.0.2)
+        specifier: 5.0.0
+        version: 5.0.0(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@7.0.2)
       '@wolfstar/shared-http-pieces':
         specifier: workspace:*
         version: link:../../packages/shared-http-pieces
@@ -476,8 +476,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/http-framework
       '@wolfstar/plugin-i18next':
-        specifier: 4.0.1
-        version: 4.0.1(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@5.8.3)
+        specifier: 5.0.0
+        version: 5.0.0(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@5.8.3)
       '@wolfstar/shared-http-pieces':
         specifier: workspace:*
         version: link:../../packages/shared-http-pieces
@@ -569,8 +569,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/http-framework
       '@wolfstar/plugin-i18next':
-        specifier: 4.0.1
-        version: 4.0.1(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@7.0.2)
+        specifier: 5.0.0
+        version: 5.0.0(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@7.0.2)
       '@wolfstar/shared-http-pieces':
         specifier: workspace:*
         version: link:../../packages/shared-http-pieces
@@ -609,8 +609,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/http-framework
       '@wolfstar/plugin-i18next':
-        specifier: 4.0.1
-        version: 4.0.1(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@5.8.3)
+        specifier: 5.0.0
+        version: 5.0.0(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@5.8.3)
       '@wolfstar/shared-http-pieces':
         specifier: workspace:*
         version: link:../../packages/shared-http-pieces
@@ -1125,7 +1125,7 @@ importers:
         version: 0.1.11
       i18next:
         specifier: ^27.2.11
-        version: 27.2.11(typescript@7.0.2)
+        version: 27.2.16(typescript@7.0.2)
       tsdown:
         specifier: ^0.23.9
         version: 0.23.10(@arethetypeswrong/core@0.18.5)(publint@0.3.25)(typescript@7.0.2)(unrun@0.3.1)
@@ -1429,15 +1429,12 @@ importers:
       '@wolfstar/http-framework':
         specifier: workspace:^
         version: link:../http-framework
-      '@wolfstar/plugin-i18next':
-        specifier: 4.0.1
-        version: 4.0.1(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@7.0.2)
       discord-api-types:
         specifier: ^0.38.8
         version: 0.38.64
       i18next:
-        specifier: ^27.2.11
-        version: 27.2.11(typescript@7.0.2)
+        specifier: ^27.2.16
+        version: 27.2.16(typescript@7.0.2)
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1451,6 +1448,9 @@ importers:
       '@wolfstar/kit':
         specifier: workspace:^
         version: link:../kit
+      '@wolfstar/plugin-i18next':
+        specifier: ^5.0.0
+        version: 5.0.0(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@7.0.2)
       '@wolfstar/schema':
         specifier: workspace:^
         version: link:../schema
@@ -4093,8 +4093,8 @@ packages:
   '@vue/shared@3.5.47':
     resolution: {integrity: sha512-MrIBiAoWPEs9NBg2ZElTghaUMDfpVL+Zbogw31saY9vmHXShBncOAUzuYkAVASRWB3AsDhgCcn8L9LDG7Lez2Q==}
 
-  '@wolfstar/i18next-backend@2.1.0':
-    resolution: {integrity: sha512-MAkmxc/Fb/31NaflfjJDjfO8ox2YV73L1jrvrj9dEyoDcDJiIfjEwG1ksjkytTeCB5Qu6DWRaKbXZ5AJPICyKQ==}
+  '@wolfstar/i18next-backend@2.1.2':
+    resolution: {integrity: sha512-8E+co8tRbLF8vM/2yw7tsjU8Gf1IHfNfyW9BBi3oOCcGI64q7K952Ys0O9YD0bzHN1xzhMn1vWxKZxRCoq4WMw==}
     engines: {node: '>=20'}
 
   '@wolfstar/plugin-cache@0.0.0':
@@ -4135,11 +4135,11 @@ packages:
       '@wolfstar/schema':
         optional: true
 
-  '@wolfstar/plugin-i18next@4.0.1':
-    resolution: {integrity: sha512-5jnds+7f1SNwr6M6zLdjXn18HF6P0HKeo3PkzGvGBFoQ6ZkcRoYxn1Sd/xQAr7/nn04GS6K/zT6NV+Ho/7aZBw==}
+  '@wolfstar/plugin-i18next@5.0.0':
+    resolution: {integrity: sha512-n0+jJ3rFRs9HjeoVg94fLShxxJ+oN2ANknYQ0NbI7bFVJjeaVlsTNmVMHDqiioyrzlefifpIDzM/0zAGW36MNw==}
     engines: {node: '>=24'}
     peerDependencies:
-      '@wolfstar/http-framework': ^3.1.0 || ^5.0.0 || ^6.0.0
+      '@wolfstar/http-framework': ^6.1.0 || ^7.0.0
       '@wolfstar/i18next-type-generator': ^3.0.0
       '@wolfstar/kit': ^0.2.0 || ^0.3.0
       '@wolfstar/schema': ^0.9.0 || ^0.12.0
@@ -4514,6 +4514,10 @@ packages:
   chokidar@6.0.0:
     resolution: {integrity: sha512-Ec2Z7wpcKBiMpR7DxteoqS/sq5G5d2A4fpxzPv6+fD7xNNdrTghn7L11YwV5EN1B3i72Erc3XVT5FkWIDx90+A==}
     engines: {node: '>= 22.22'}
+
+  chokidar@6.0.1:
+    resolution: {integrity: sha512-DdCUGv60+pqzfkIoaZhg1n+tbyRB7BpSoBgcTX0d+rIVjrOqOC0VjBjkqMN207DzuCyzSpKOS4rqNCTS7VMCpA==}
+    engines: {node: '>= 20.19.0'}
 
   chownr@3.0.0:
     resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
@@ -5203,8 +5207,8 @@ packages:
     resolution: {integrity: sha512-1SwWSlbgpMx/AyWYJvPrg2ns1CzXsaM0olmqfDSm2fIzwbChdkxeaiAXw0xhdNPuo/v8nuwxVTLfpf8NxrdlNw==}
     hasBin: true
 
-  i18next@27.2.11:
-    resolution: {integrity: sha512-eVp93JFGHkDvTGnshSzDC+R3Vj1xx4F1Zj8q18CDbt9jeh/chIpKMTQ9Ho8oQTs0gJfJRkQtySk/eUVD2PsooQ==}
+  i18next@27.2.16:
+    resolution: {integrity: sha512-eSnnyDZknNWxoqasLCZxf6VsDFwIjLKgLExelNWn74t6rR/EgSE1IJB+KulmXCp2x9AGjGhCBEGUXVfg2HkJYw==}
     engines: {node: '>=22'}
     peerDependencies:
       typescript: ^5 || ^6 || ^7
@@ -8821,7 +8825,7 @@ snapshots:
 
   '@vue/shared@3.5.47': {}
 
-  '@wolfstar/i18next-backend@2.1.0':
+  '@wolfstar/i18next-backend@2.1.2':
     dependencies:
       tslib: 2.9.1
 
@@ -8868,17 +8872,17 @@ snapshots:
       - msgpackr
       - utf-8-validate
 
-  '@wolfstar/plugin-i18next@4.0.1(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@5.8.3)':
+  '@wolfstar/plugin-i18next@5.0.0(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@5.8.3)':
     dependencies:
       '@discordjs/collection': 2.1.1
       '@sapphire/pieces': 5.0.2
       '@sapphire/result': 3.1.0
       '@sapphire/utilities': 4.0.0
       '@wolfstar/http-framework': link:packages/http-framework
-      '@wolfstar/i18next-backend': 2.1.0
-      chokidar: 6.0.0
+      '@wolfstar/i18next-backend': 2.1.2
+      chokidar: 6.0.1
       discord-api-types: 0.38.64
-      i18next: 27.2.11(typescript@5.8.3)
+      i18next: 27.2.16(typescript@5.8.3)
     optionalDependencies:
       '@wolfstar/i18next-type-generator': link:packages/i18next-type-generator
       '@wolfstar/kit': link:packages/kit
@@ -8886,17 +8890,17 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@wolfstar/plugin-i18next@4.0.1(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@7.0.2)':
+  '@wolfstar/plugin-i18next@5.0.0(@wolfstar/http-framework@packages+http-framework)(@wolfstar/i18next-type-generator@packages+i18next-type-generator)(@wolfstar/kit@packages+kit)(@wolfstar/schema@packages+schema)(typescript@7.0.2)':
     dependencies:
       '@discordjs/collection': 2.1.1
       '@sapphire/pieces': 5.0.2
       '@sapphire/result': 3.1.0
       '@sapphire/utilities': 4.0.0
       '@wolfstar/http-framework': link:packages/http-framework
-      '@wolfstar/i18next-backend': 2.1.0
-      chokidar: 6.0.0
+      '@wolfstar/i18next-backend': 2.1.2
+      chokidar: 6.0.1
       discord-api-types: 0.38.64
-      i18next: 27.2.11(typescript@7.0.2)
+      i18next: 27.2.16(typescript@7.0.2)
     optionalDependencies:
       '@wolfstar/i18next-type-generator': link:packages/i18next-type-generator
       '@wolfstar/kit': link:packages/kit
@@ -9177,6 +9181,10 @@ snapshots:
       readdirp: 5.1.1
 
   chokidar@6.0.0:
+    dependencies:
+      readdirp: 5.1.1
+
+  chokidar@6.0.1:
     dependencies:
       readdirp: 5.1.1
 
@@ -9844,11 +9852,11 @@ snapshots:
     transitivePeerDependencies:
       - '@swc/helpers'
 
-  i18next@27.2.11(typescript@5.8.3):
+  i18next@27.2.16(typescript@5.8.3):
     optionalDependencies:
       typescript: 5.8.3
 
-  i18next@27.2.11(typescript@7.0.2):
+  i18next@27.2.16(typescript@7.0.2):
     optionalDependencies:
       typescript: 7.0.2
 
