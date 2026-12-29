@@ -88,10 +88,14 @@ export async function createNitroViteConfig(
  * cluster primary that forked workers and has no client serves nothing: its entry never settles, so Nitro never opens a
  * server there, and the process exits with its own code once nothing is left to run. An entry with no client and no
  * worker still gets the `TypeError`.
+ *
+ * `nitro/app` is imported dynamically: Nitro's routing imports this entry, so a static import is a cycle. In the
+ * `cloudflare-module` preset the routing then reads the entry before it exists, and every request gets a 404.
  */
 export function createNitroEntry(entry: string): string {
 	return [
-		'import { useNitroHooks } from "nitro/app";',
+		// Not awaited, or the cycle would never settle. Loaded at startup, so a signal handler never has to read a file.
+		'const nitroApp = import("nitro/app");',
 		'const exitSignals = { SIGINT: 2, SIGTERM: 15 };',
 		'const proc = typeof globalThis.process?.on === "function" ? globalThis.process : null;',
 		'let ownedSignals = new Set();',
@@ -104,7 +108,7 @@ export function createNitroEntry(entry: string): string {
 		'	}',
 		'	if (exitOnClose || ownedSignals.has(signal)) return;',
 		'	exitOnClose = true;',
-		'	useNitroHooks().hook("close", () => proc.exit(128 + exitSignals[signal]));',
+		'	void nitroApp.then(({ useNitroHooks }) => useNitroHooks().hook("close", () => proc.exit(128 + exitSignals[signal])));',
 		'};',
 		'const listenersBefore = new Map();',
 		'if (proc) for (const signal of Object.keys(exitSignals)) listenersBefore.set(signal, new Set(proc.listeners(signal)));',
