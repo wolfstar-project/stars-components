@@ -94,6 +94,8 @@ export async function createNitroViteConfig(
  */
 export function createNitroEntry(entry: string): string {
 	return [
+		// Not awaited, or the cycle would never settle. Loaded at startup, so a signal handler never has to read a file.
+		'const nitroApp = import("nitro/app");',
 		'const exitSignals = { SIGINT: 2, SIGTERM: 15 };',
 		'const proc = typeof globalThis.process?.on === "function" ? globalThis.process : null;',
 		'let ownedSignals = new Set();',
@@ -106,7 +108,7 @@ export function createNitroEntry(entry: string): string {
 		'	}',
 		'	if (exitOnClose || ownedSignals.has(signal)) return;',
 		'	exitOnClose = true;',
-		'	void import("nitro/app").then(({ useNitroHooks }) => useNitroHooks().hook("close", () => proc.exit(128 + exitSignals[signal])));',
+		'	void nitroApp.then(({ useNitroHooks }) => useNitroHooks().hook("close", () => proc.exit(128 + exitSignals[signal])));',
 		'};',
 		'const listenersBefore = new Map();',
 		'if (proc) for (const signal of Object.keys(exitSignals)) listenersBefore.set(signal, new Set(proc.listeners(signal)));',
