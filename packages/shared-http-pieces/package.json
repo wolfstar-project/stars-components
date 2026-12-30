@@ -66,14 +66,14 @@
 		"prepack": "pnpm run build"
 	},
 	"dependencies": {
-		"@discordjs/builders": "^1.15.0",
+		"@discordjs/builders": "^1.16.0",
 		"@discordjs/collection": "^2.1.1",
 		"@sapphire/pieces": "^5.0.2",
-		"@sentry/node": "^11.25.0",
+		"@sentry/node": "^11.29.0",
 		"@wolfstar/env-utilities": "workspace:^",
 		"@wolfstar/http-framework": "workspace:^",
 		"discord-api-types": "^0.38.8",
-		"i18next": "^27.2.16",
+		"i18next": "^27.2.17",
 		"tslib": "^2.9.1"
 	},
 	"devDependencies": {

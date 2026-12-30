@@ -51,8 +51,8 @@
 	},
 	"devDependencies": {
 		"golar": "^0.1.11",
-		"oxlint": "1.97.0",
-		"tsdown": "^0.23.9",
+		"oxlint": "1.99.0",
+		"tsdown": "^0.23.13",
 		"typescript": "~7.0.2"
 	},
 	"peerDependencies": {

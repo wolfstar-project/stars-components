@@ -290,6 +290,9 @@ describe('Nitro presets other than node-server', () => {
 			for (const file of extra) expect(existsSync(join(fixture.root, '.output', 'server', file)), file).toBe(true);
 
 			for (const [name, value] of Object.entries({ ...DISCORD_ENV, HTTP_POST_PATH: '/' })) vi.stubEnv(name, value);
+			// The cloudflare-module output imports `cloudflare:workers`, which only the Workers runtime provides.
+			// The PING route reads none of its exports, so empty ones are enough for Node.js to load the module.
+			vi.doMock('cloudflare:workers', () => ({ env: {}, DurableObject: class {} }));
 			const handler = (await import(pathToFileURL(config.build.output).href)) as {
 				default: { fetch(request: Request, env?: unknown, context?: unknown): Promise<Response> };
 			};
