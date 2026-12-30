@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.5
+
+### Patch Changes
+
+- [#491](https://github.com/wolfstar-project/stars-components/pull/491) [`b83f3f1`](https://github.com/wolfstar-project/stars-components/commit/b83f3f1d5b7850703f4ffcff3fa285d1160b651b) - fix(deps): update all non-major dependencies Thanks [@renovate](https://github.com/apps/renovate)!
+- Updated dependencies [[`b83f3f1`](https://github.com/wolfstar-project/stars-components/commit/b83f3f1d5b7850703f4ffcff3fa285d1160b651b)]:
+    - @wolfstar/env-utilities@3.0.5
+    - @wolfstar/http-framework@7.3.2
+    - @wolfstar/influx-utilities@1.1.11
+
 ## 2.0.4
 
 ### Patch Changes
