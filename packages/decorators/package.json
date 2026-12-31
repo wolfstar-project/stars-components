@@ -1,6 +1,6 @@
 {
 	"name": "@wolfstar/decorators",
-	"version": "0.1.7",
+	"version": "0.1.8",
 	"description": "Useful TypeScript decorators for @wolfstar/http-framework",
 	"keywords": [
 		"decorators",

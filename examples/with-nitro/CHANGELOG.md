@@ -1,5 +1,12 @@
 # with-nitro
 
+## 0.0.27
+
+### Patch Changes
+
+- Updated dependencies [[`b83f3f1`](https://github.com/wolfstar-project/stars-components/commit/b83f3f1d5b7850703f4ffcff3fa285d1160b651b)]:
+    - @wolfstar/http-framework@7.3.2
+
 ## 0.0.26
 
 ### Patch Changes

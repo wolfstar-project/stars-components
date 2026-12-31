@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.12.2
+
+### Patch Changes
+
+- [#491](https://github.com/wolfstar-project/stars-components/pull/491) [`b83f3f1`](https://github.com/wolfstar-project/stars-components/commit/b83f3f1d5b7850703f4ffcff3fa285d1160b651b) - fix(deps): update all non-major dependencies Thanks [@renovate](https://github.com/apps/renovate)!
+
+- [#493](https://github.com/wolfstar-project/stars-components/pull/493) [`090b2bb`](https://github.com/wolfstar-project/stars-components/commit/090b2bbb4c3f448c88489cb5856cd9248266320e) - fix(deps): update dependency @vercel/detect-agent to v2 Thanks [@renovate](https://github.com/apps/renovate)!
+
 ## 2.12.1
 
 ### Patch Changes
