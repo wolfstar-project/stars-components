@@ -2,7 +2,7 @@ import { dirname, extname, relative, resolve } from 'node:path';
 import type { BuilderContext, ResolvedStarsConfig } from '@wolfstar/schema';
 import type { NitroConfig } from 'nitro/types';
 import type { InlineConfig, PluginOption, UserConfig } from 'vite';
-import { defaultBuilderContext, listSources, toArray, type ViteModule } from '@wolfstar/vite-server/internal';
+import { defaultBuilderContext, listSources, SOURCE_EXTENSIONS, toArray, type ViteModule } from '@wolfstar/vite-server/internal';
 
 export const NITRO_ENTRY_ID = '#stars/nitro-entry';
 export const NITRO_PIECES_ID = '#stars/nitro-pieces';
@@ -90,15 +90,16 @@ export async function createNitroViteConfig(
 export async function createNitroPieces(config: Pick<ResolvedStarsConfig, 'entry' | 'build'>): Promise<string> {
 	const directory = dirname(config.entry);
 	const output = relative(directory, resolve(config.build.outDir)).replaceAll('\\', '/');
-	const modules = (await listSources(config.entry))
+	const sources = new Map<string, string>();
+	for (const { file, path } of (await listSources(config.entry, SOURCE_EXTENSIONS))
 		.map((file) => ({ file, path: relative(directory, file).replaceAll('\\', '/') }))
 		// A file next to the entry is in no store, and an output directory may be there when the entry is at the root:
-		.filter(({ path }) => path.includes('/') && !path.startsWith('.') && !path.startsWith(`${output}/`))
-		.map(({ file, path }) => {
-			const extension = extname(path);
-			const name = `${path.slice(0, -extension.length)}${extension.replace('ts', 'js')}`;
-			return `	${JSON.stringify(name)}: () => import(${JSON.stringify(file)}),`;
-		});
+		.filter(({ path }) => path.includes('/') && !path.startsWith('.') && !path.startsWith(`${output}/`))) {
+		const extension = extname(path);
+		// `ping.js` comes before `ping.ts`, which it may be the output of, so the TypeScript source takes its place:
+		sources.set(`${path.slice(0, -extension.length)}${extension.replace('ts', 'js')}`, file);
+	}
+	const modules = [...sources].map(([name, file]) => `	${JSON.stringify(name)}: () => import(${JSON.stringify(file)}),`);
 	return ['export default {', ...modules, '};'].join('\n');
 }
 

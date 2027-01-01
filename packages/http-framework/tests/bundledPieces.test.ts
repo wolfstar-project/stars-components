@@ -1,10 +1,17 @@
 import { TestableClient } from '@wolfstar/http-framework-test-utils';
 import { Piece, Store } from '@sapphire/pieces';
-import { Command, InteractionHandler, ListenHostKey, RegisterCommand, type BundledPieces } from '../src/index.js';
+import { ApplicationCommandOptionType, ApplicationCommandType } from 'discord-api-types/v10';
+import { Command, InteractionHandler, ListenHostKey, RegisterCommand, RegisterSubcommand, type BundledPieces } from '../src/index.js';
 
 class PingCommand extends Command {}
 @RegisterCommand((builder) => builder.setName('pong').setDescription('A registered command'))
 class PongCommand extends Command {}
+
+@RegisterCommand((builder) => builder.setName('group').setDescription('A command with a subcommand'))
+class GroupCommand extends Command {
+	@RegisterSubcommand((builder) => builder.setName('first').setDescription('A subcommand'))
+	public runFirst() {}
+}
 
 class AlphaPiece extends Piece {}
 class BetaPiece extends Piece {}
@@ -126,6 +133,28 @@ describe('Client#load with the pieces of a bundle', () => {
 
 		expect(client.container.stores.get('commands').has('pong')).toBe(true);
 		expect(client.registry.toJSON().map(({ name }) => name)).toEqual(['pong']);
+		await client.destroy();
+	});
+
+	test('GIVEN a command that is loaded again after it was unloaded THEN its router still finds its method', async () => {
+		bundle({ 'commands/group.js': async () => ({ GroupCommand }) });
+		const client = new TestableClient({ isolated: true });
+		const commands = client.container.stores.get('commands');
+		await client.load();
+		await commands.unload('group');
+		expect(client.registry.toJSON()).toEqual([]);
+		await client.registry.loadCommands(null);
+
+		const { router } = commands.get('group')!;
+		expect(router.chatInputName).toBe('group');
+		expect(
+			router.routeChatInputInteraction({
+				id: '1',
+				name: 'group',
+				type: ApplicationCommandType.ChatInput,
+				options: [{ name: 'first', type: ApplicationCommandOptionType.Subcommand }]
+			})
+		).toBe('runFirst');
 		await client.destroy();
 	});
 

@@ -127,6 +127,18 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	}
 
 	/**
+	 * Gives a command class that was unloaded its entry back. The decorators of a class run once, so a class that is loaded
+	 * again does not register itself. {@link Command} calls it before it builds its router, which reads the entry.
+	 *
+	 * @since 7.4.0
+	 * @param target The command class that is loaded again.
+	 */
+	public restore<Options extends Command.Options>(target: typeof Command<Options>): void {
+		const dropped = droppedEntries.get(target);
+		if (dropped && !commandEntries.has(target)) commandEntries.set(target, dropped);
+	}
+
+	/**
 	 * Marks a command class as loaded into this registry's store. Only an isolated registry keeps track: the global
 	 * registry holds every class that no isolated registry claimed.
 	 *
@@ -134,10 +146,7 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	 * @param target The command class that was loaded.
 	 */
 	public track<Options extends Command.Options>(target: typeof Command<Options>): void {
-		// The decorators of a class run once, so a class that is loaded again takes its entry back:
-		const dropped = droppedEntries.get(target);
-		if (dropped && !commandEntries.has(target)) commandEntries.set(target, dropped);
-
+		this.restore(target);
 		if (this.#context === null || this.#owned.has(target)) return;
 		this.#owned.add(target);
 		isolatedOwners.set(target, (isolatedOwners.get(target) ?? 0) + 1);

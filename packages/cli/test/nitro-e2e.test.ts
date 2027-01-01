@@ -290,6 +290,19 @@ export class WhereCommand extends Command {
 	}
 }
 `,
+				// A JavaScript piece of a TypeScript project:
+				'src/commands/plain.js': `import { Command } from '@wolfstar/http-framework';
+
+export class PlainCommand extends Command {
+	registerApplicationCommands(registry) {
+		registry.registerChatInputCommand((builder) => builder.setName('plain').setDescription('Written in JavaScript'));
+	}
+
+	chatInputRun(interaction) {
+		return interaction.reply({ content: this.name, flags: 64 });
+	}
+}
+`,
 				// What a store that scanned `dist/` would find:
 				'dist/commands/where.js': "throw new Error('an old build was loaded');"
 			}
@@ -314,6 +327,12 @@ export class WhereCommand extends Command {
 		const response = await send(server.url, signed({ ...PING_COMMAND, data: { ...PING_COMMAND.data, name: 'where' } }));
 
 		expect(await response.json()).toEqual(commandReply('where Tools'));
+	});
+
+	test('runs a JavaScript command next to the TypeScript ones', async () => {
+		const response = await send(server.url, signed({ ...PING_COMMAND, data: { ...PING_COMMAND.data, name: 'plain' } }));
+
+		expect(await response.json()).toEqual(commandReply('plain'));
 	});
 });
 
