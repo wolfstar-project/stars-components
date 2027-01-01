@@ -11,6 +11,8 @@ export interface ViteHooks {
 
 const TYPESCRIPT_EXTENSIONS = new Set(['.ts', '.mts', '.cts']);
 const JAVASCRIPT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs']);
+/** The extensions of both languages, for {@link listSources}. */
+export const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([...TYPESCRIPT_EXTENSIONS, ...JAVASCRIPT_EXTENSIONS]);
 const SKIPPED_SOURCE = /\.(test|spec)\.[cm]?[jt]s$|\.d\.[cm]?ts$/;
 
 /**
@@ -66,10 +68,12 @@ function outputDefaults(config: ResolvedStarsConfig, unbundle: boolean) {
 	};
 }
 
-/** The source files next to the entry, in the entry's language, the way `tsdown`'s default `entry` glob picks them. */
-export async function listSources(entry: string): Promise<string[]> {
+/** The source files next to the entry, in the entry's language unless `extensions` says otherwise, the way `tsdown`'s default `entry` glob picks them. */
+export async function listSources(
+	entry: string,
+	extensions: ReadonlySet<string> = TYPESCRIPT_EXTENSIONS.has(extname(entry)) ? TYPESCRIPT_EXTENSIONS : JAVASCRIPT_EXTENSIONS
+): Promise<string[]> {
 	const directory = dirname(entry);
-	const extensions = TYPESCRIPT_EXTENSIONS.has(extname(entry)) ? TYPESCRIPT_EXTENSIONS : JAVASCRIPT_EXTENSIONS;
 	const files = await readdir(directory, { recursive: true });
 	return files
 		.filter((file) => extensions.has(extname(file)) && !SKIPPED_SOURCE.test(file) && !file.split(/[/\\]/).includes('node_modules'))

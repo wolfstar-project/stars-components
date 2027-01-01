@@ -37,6 +37,7 @@ export abstract class Command<Options extends Command.Options = Command.Options>
 	public constructor(context: Command.LoaderContext, options: Options = {} as Options) {
 		super(context, options);
 		this.registerApplicationCommands?.(new CommandRegistry(this.constructor as typeof Command));
+		this.container.applicationCommandRegistry.restore(this.constructor as typeof Command);
 		this.router = new CommandRouter(this);
 	}
 
