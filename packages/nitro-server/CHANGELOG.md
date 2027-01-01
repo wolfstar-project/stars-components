@@ -1,5 +1,18 @@
 # @wolfstar/nitro-server
 
+## 0.5.0
+
+### Minor Changes
+
+- [#500](https://github.com/wolfstar-project/stars-components/pull/500) [`cdca1d4`](https://github.com/wolfstar-project/stars-components/commit/cdca1d45eb2aea4219b22a530ccbc04659ab25d4) - Put the pieces of a project in the Nitro output. `client.load()` loads them from the bundle instead of scanning `dist/`, with the same names and directories, so a project with a `commands` directory needs no `loadPiece` call. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
+- [#501](https://github.com/wolfstar-project/stars-components/pull/501) [`5de46ca`](https://github.com/wolfstar-project/stars-components/commit/5de46ca7f070286830a2d0c913bd6d7316c5030b) - Accept an entry that default-exports a function that starts the client. The Cloudflare presets run it with the first request, in Nitro's `$DurableObject` when the Worker has its binding, so a bot starts on Workers. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
+### Patch Changes
+
+- Updated dependencies [[`cdca1d4`](https://github.com/wolfstar-project/stars-components/commit/cdca1d45eb2aea4219b22a530ccbc04659ab25d4)]:
+    - @wolfstar/vite-server@0.6.2
+
 ## 0.4.1
 
 ### Patch Changes

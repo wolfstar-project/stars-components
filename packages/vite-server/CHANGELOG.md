@@ -1,5 +1,11 @@
 # @wolfstar/vite-server
 
+## 0.6.2
+
+### Patch Changes
+
+- [#500](https://github.com/wolfstar-project/stars-components/pull/500) [`cdca1d4`](https://github.com/wolfstar-project/stars-components/commit/cdca1d45eb2aea4219b22a530ccbc04659ab25d4) - Put the pieces of a project in the Nitro output. `client.load()` loads them from the bundle instead of scanning `dist/`, with the same names and directories, so a project with a `commands` directory needs no `loadPiece` call. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
 ## 0.6.1
 
 ### Patch Changes
