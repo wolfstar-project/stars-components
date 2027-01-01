@@ -17,3 +17,17 @@ export async function fixture(nitro = false) {
 	);
 	return { root, config: await loadStarsConfig({ cwd: root, env: {} }), cleanup: () => rm(root, { recursive: true, force: true }) };
 }
+
+/**
+ * Saves a file until `assertion` passes. On a busy machine a watcher can miss a save made a few milliseconds after the
+ * file was created, as these tests do, and waiting longer does not bring that event back.
+ */
+export async function saveUntil(file: string, content: string, assertion: () => void | Promise<void>) {
+	await vi.waitFor(
+		async () => {
+			await writeFile(file, content);
+			await vi.waitFor(assertion, { timeout: 1000 });
+		},
+		{ timeout: 10_000 }
+	);
+}
