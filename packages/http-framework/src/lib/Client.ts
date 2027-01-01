@@ -22,6 +22,7 @@ import { PluginHook } from './types/Enums.js';
 import { ErrorMessages, Payloads } from './utils/constants.js';
 import { createIsolatedContainer } from './utils/isolation.js';
 import { FetchServerResponse, toIncomingMessage } from './utils/fetch-bridge.js';
+import { getBundledPieces, loadBundledPieces } from './utils/bundled-pieces.js';
 import { getListenHost } from './utils/listen-host.js';
 import { LogLevel, type ILogger } from './utils/logger/ILogger.js';
 import { Logger } from './utils/logger/Logger.js';
@@ -190,12 +191,16 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 			this.emit(Events.PluginLoaded, plugin.type, plugin.name);
 		}
 
+		// The pieces of the project are in the bundle when a build put them there, and its directory may not exist:
+		const bundled = options.baseUserDirectory === undefined ? getBundledPieces() : null;
+
 		// Register the user directory if not null:
-		if (options.baseUserDirectory !== null) {
+		if (options.baseUserDirectory !== null && bundled === null) {
 			this.container.stores.registerPath(options.baseUserDirectory);
 		}
 
 		await this.container.stores.load();
+		if (bundled !== null) await loadBundledPieces(this.container.stores, bundled);
 
 		if (this.options.hmr && (this.options.hmr.enabled ?? true)) {
 			this.hmr = new HotModuleReloader(this.options.hmr, this.container);
@@ -500,6 +505,8 @@ export interface LoadOptions {
 	 * The base user directory, if set to `null`, the library will not call {@link StoreRegistry.registerPath},
 	 * meaning that you will need to manually set each folder for each store. Please read the aforementioned method's
 	 * documentation for more information.
+	 *
+	 * When it is not set, a Nitro build of `stars build` loads the pieces it bundled instead of scanning a directory.
 	 */
 	baseUserDirectory?: string | null;
 }

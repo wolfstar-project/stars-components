@@ -5,6 +5,17 @@ Nitro server integration for Stars projects.
 The Stars CLI loads this integration on demand when `experimental.enableNitro` is enabled. Existing `stars.config` options and the CLI commands are unchanged.
 Install `vite` and `nitro` in the consuming project; the integration uses the project's own versions and Vite configuration.
 
+## Pieces
+
+Nothing imports the pieces of a project, so Nitro cannot find them by itself. The build puts every module of the
+directories next to the entry (`commands/`, `listeners/`, …) in the output, and `client.load()` loads them from there.
+It scans no directory, and it does not read an old `dist/`. A piece keeps the name and the directories it has in the
+source.
+
+- Call `client.load()` with no `baseUserDirectory`. With one, the client scans that directory.
+- A path you register yourself with `stores.registerPath()` is still scanned, so it must exist where the server runs.
+- A file the code opens at runtime, such as the script of a `node:worker_threads` worker, is not in the output.
+
 ## Plugins
 
 The entry of a `node:http` bot runs unchanged. The generated server entry registers the listen host of
