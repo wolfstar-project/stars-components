@@ -32,6 +32,15 @@ const commandEntries = new Collection<CommandClass, ApplicationCommandRegistryEn
 /** How many isolated registries hold each class, so the global registry leaves those classes out. */
 const isolatedOwners = new Map<CommandClass, number>();
 
+/** The entries of the classes that were unloaded, for a class that is loaded again: a bundle evaluates each one once. */
+const droppedEntries = new WeakMap<CommandClass, ApplicationCommandRegistryEntry>();
+
+function dropEntry(target: CommandClass): boolean {
+	const entry = commandEntries.get(target);
+	if (entry) droppedEntries.set(target, entry);
+	return commandEntries.delete(target);
+}
+
 /**
  * Represents a registry for application commands.
  *
@@ -103,7 +112,7 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	 * @returns True if the command was successfully deleted, false otherwise.
 	 */
 	public delete<Options extends Command.Options>(target: typeof Command<Options>): boolean {
-		if (this.#context === null) return commandEntries.delete(target);
+		if (this.#context === null) return dropEntry(target);
 		if (!this.#owned.delete(target)) return false;
 
 		// The same class can be loaded into several isolated clients: drop its entry when the last one unloads it.
@@ -112,9 +121,21 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 			isolatedOwners.set(target, owners);
 		} else {
 			isolatedOwners.delete(target);
-			commandEntries.delete(target);
+			dropEntry(target);
 		}
 		return true;
+	}
+
+	/**
+	 * Gives a command class that was unloaded its entry back. The decorators of a class run once, so a class that is loaded
+	 * again does not register itself. {@link Command} calls it before it builds its router, which reads the entry.
+	 *
+	 * @since 7.4.0
+	 * @param target The command class that is loaded again.
+	 */
+	public restore<Options extends Command.Options>(target: typeof Command<Options>): void {
+		const dropped = droppedEntries.get(target);
+		if (dropped && !commandEntries.has(target)) commandEntries.set(target, dropped);
 	}
 
 	/**
@@ -125,6 +146,7 @@ export class ApplicationCommandRegistry implements JSONEncodable<ApplicationComm
 	 * @param target The command class that was loaded.
 	 */
 	public track<Options extends Command.Options>(target: typeof Command<Options>): void {
+		this.restore(target);
 		if (this.#context === null || this.#owned.has(target)) return;
 		this.#owned.add(target);
 		isolatedOwners.set(target, (isolatedOwners.get(target) ?? 0) + 1);

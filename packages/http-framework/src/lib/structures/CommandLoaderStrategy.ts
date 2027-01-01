@@ -8,6 +8,9 @@ import type { CommandStore } from './CommandStore.js';
  * @since 2.0.0
  */
 export class CommandLoaderStrategy extends LoaderStrategy<Command> {
+	/** How many loaded commands each class has: a command may take the place of one of the same class. */
+	readonly #loaded = new WeakMap<Function, number>();
+
 	/**
 	 * Called when a command is loaded.
 	 *
@@ -19,6 +22,7 @@ export class CommandLoaderStrategy extends LoaderStrategy<Command> {
 	 * @returns The loaded command.
 	 */
 	public override onLoad(store: CommandStore, piece: Command) {
+		this.#loaded.set(piece.constructor, (this.#loaded.get(piece.constructor) ?? 0) + 1);
 		store.container.applicationCommandRegistry.track(piece.constructor as typeof Command);
 
 		if (piece.router.chatInputName) {
@@ -53,7 +57,9 @@ export class CommandLoaderStrategy extends LoaderStrategy<Command> {
 			store.router.removeContextMenuMapping(name, piece);
 		}
 
-		store.container.applicationCommandRegistry.delete(piece.constructor as typeof Command);
+		const loaded = (this.#loaded.get(piece.constructor) ?? 1) - 1;
+		this.#loaded.set(piece.constructor, loaded);
+		if (loaded <= 0) store.container.applicationCommandRegistry.delete(piece.constructor as typeof Command);
 
 		return piece;
 	}

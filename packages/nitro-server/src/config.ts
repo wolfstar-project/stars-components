@@ -1,9 +1,11 @@
+import { dirname, extname, relative, resolve } from 'node:path';
 import type { BuilderContext, ResolvedStarsConfig } from '@wolfstar/schema';
 import type { NitroConfig } from 'nitro/types';
 import type { InlineConfig, PluginOption, UserConfig } from 'vite';
-import { defaultBuilderContext, toArray, type ViteModule } from '@wolfstar/vite-server/internal';
+import { defaultBuilderContext, listSources, SOURCE_EXTENSIONS, toArray, type ViteModule } from '@wolfstar/vite-server/internal';
 
 export const NITRO_ENTRY_ID = '#stars/nitro-entry';
+export const NITRO_PIECES_ID = '#stars/nitro-pieces';
 export const NITRO_ERROR_HANDLER_ID = '#stars/nitro-error-handler';
 export type NitroViteModule = typeof import('nitro/vite');
 export interface NitroHooks {
@@ -30,6 +32,7 @@ export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
 		virtual: {
 			...raw.virtual,
 			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry),
+			[NITRO_PIECES_ID]: () => createNitroPieces(config),
 			[NITRO_ERROR_HANDLER_ID]: () =>
 				[
 					'export default async function starsErrorHandler(error, event, { defaultHandler }) {',
@@ -68,11 +71,38 @@ export async function createNitroViteConfig(
 }
 
 /**
+ * The modules of the directories next to the entry, which the stores of `@wolfstar/http-framework` load their pieces
+ * from. Nitro bundles what the entry imports, and nothing imports a piece, so without this module `client.load()` finds
+ * an old `dist/`, or no directory at all.
+ *
+ * Every directory is listed, since a plugin or the project may register a store of any name. A module is only evaluated
+ * when a store loads it.
+ */
+export async function createNitroPieces(config: Pick<ResolvedStarsConfig, 'entry' | 'build'>): Promise<string> {
+	const directory = dirname(config.entry);
+	const output = relative(directory, resolve(config.build.outDir)).replaceAll('\\', '/');
+	const sources = new Map<string, string>();
+	for (const { file, path } of (await listSources(config.entry, SOURCE_EXTENSIONS))
+		.map((file) => ({ file, path: relative(directory, file).replaceAll('\\', '/') }))
+		// A file next to the entry is in no store, and an output directory may be there when the entry is at the root:
+		.filter(({ path }) => path.includes('/') && !path.startsWith('.') && !path.startsWith(`${output}/`))) {
+		const extension = extname(path);
+		// `ping.js` comes before `ping.ts`, which it may be the output of, so the TypeScript source takes its place:
+		sources.set(`${path.slice(0, -extension.length)}${extension.replace('ts', 'js')}`, file);
+	}
+	const modules = [...sources].map(([name, file]) => `	${JSON.stringify(name)}: () => import(${JSON.stringify(file)}),`);
+	return ['export default {', ...modules, '};'].join('\n');
+}
+
+/**
  * The server entry Nitro serves. It registers the listen host of `@wolfstar/http-framework` before the project's entry
  * runs, so a `main.ts` written for `node:http` runs unchanged: its `client.listen()` binds no port and hands the client
  * here, with its path, and its port and address become Nitro's when `NITRO_PORT`/`PORT` and `NITRO_HOST`/`HOST` are not
  * set. An entry that default-exports the client (or any object with `fetch(request)`) still works, and gets its
  * `afterListen()` run, since it never calls `listen()`.
+ *
+ * The host carries the pieces of the project too (`#stars/nitro-pieces`), which `client.load()` loads when it is given no
+ * directory.
  *
  * The project's entry is imported dynamically: a static import is evaluated before the host is registered.
  *
@@ -94,6 +124,7 @@ export async function createNitroViteConfig(
  */
 export function createNitroEntry(entry: string): string {
 	return [
+		`import pieces from ${JSON.stringify(NITRO_PIECES_ID)};`,
 		// Not awaited, or the cycle would never settle. Loaded at startup, so a signal handler never has to read a file.
 		'const nitroApp = import("nitro/app");',
 		'const exitSignals = { SIGINT: 2, SIGTERM: 15 };',
@@ -115,6 +146,7 @@ export function createNitroEntry(entry: string): string {
 		'const host = {',
 		'	client: null,',
 		'	postPath: undefined,',
+		'	pieces: { root: "/stars-pieces", modules: pieces },',
 		'	adopt(client, options) {',
 		'		host.client = client;',
 		'		host.postPath = options.postPath;',

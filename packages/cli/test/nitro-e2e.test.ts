@@ -267,6 +267,75 @@ describe('Nitro build of a real Client', () => {
 	});
 });
 
+describe('Nitro build of a project that loads its pieces from their directories', () => {
+	let fixture: NitroFixture;
+	let server: RunningServer;
+
+	beforeAll(async () => {
+		fixture = await createFixture({
+			files: {
+				'src/main.ts': `import { Client } from '@wolfstar/http-framework';
+const client = new Client();
+await client.load();
+await client.listen({ port: 3000 });
+`,
+				// Skipped by the stores, as it is when they scan a directory:
+				'src/commands/_shared.ts': "throw new Error('a file that starts with _ is not a piece');",
+				'src/commands/Tools/where.ts': `import { Command, RegisterCommand } from '@wolfstar/http-framework';
+
+@RegisterCommand((builder) => builder.setName('where').setDescription('Tells where this piece is'))
+export class WhereCommand extends Command {
+	public override chatInputRun(interaction: Command.ChatInputInteraction) {
+		return interaction.reply({ content: [this.name, ...this.location.directories].join(' '), flags: 64 });
+	}
+}
+`,
+				// A JavaScript piece of a TypeScript project:
+				'src/commands/plain.js': `import { Command } from '@wolfstar/http-framework';
+
+export class PlainCommand extends Command {
+	registerApplicationCommands(registry) {
+		registry.registerChatInputCommand((builder) => builder.setName('plain').setDescription('Written in JavaScript'));
+	}
+
+	chatInputRun(interaction) {
+		return interaction.reply({ content: this.name, flags: 64 });
+	}
+}
+`,
+				// What a store that scanned `dist/` would find:
+				'dist/commands/where.js': "throw new Error('an old build was loaded');"
+			}
+		});
+		const { config } = await loadProject({ cwd: fixture.root, env: {} });
+		await build(config);
+		server = await startServer(fixture.root, DISCORD_ENV);
+	}, 60_000);
+
+	afterAll(async () => {
+		await server?.stop();
+		await fixture?.cleanup();
+	});
+
+	test('runs a command nothing imports', async () => {
+		const response = await send(server.url, signed(PING_COMMAND));
+
+		expect(await response.json()).toEqual(commandReply(EXAMPLE_REPLY));
+	});
+
+	test('keeps the name and the directories of a nested piece', async () => {
+		const response = await send(server.url, signed({ ...PING_COMMAND, data: { ...PING_COMMAND.data, name: 'where' } }));
+
+		expect(await response.json()).toEqual(commandReply('where Tools'));
+	});
+
+	test('runs a JavaScript command next to the TypeScript ones', async () => {
+		const response = await send(server.url, signed({ ...PING_COMMAND, data: { ...PING_COMMAND.data, name: 'plain' } }));
+
+		expect(await response.json()).toEqual(commandReply('plain'));
+	});
+});
+
 describe('Nitro presets other than node-server', () => {
 	let fixture: NitroFixture | undefined;
 
