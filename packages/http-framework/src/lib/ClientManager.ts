@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerOptions, type ServerResponse } from 'node:http';
 import type { ListenOptions as NetListenOptions } from 'node:net';
 import { Readable } from 'node:stream';
-import type { Client } from './Client.js';
+import type { Client, FetchOptions } from './Client.js';
 import { Events } from './ClientEvents.js';
 import { HttpCodes } from './api/HttpCodes.js';
 import { ErrorMessages } from './utils/constants.js';
@@ -98,9 +98,10 @@ export class ClientManager {
 	/**
 	 * Handles a Web `Request` by handing it to the client routed to its path, see {@link Client#fetch}.
 	 * @param request The interaction request.
+	 * @param options The fetch options, but the path, which is the one of the route.
 	 * @returns The client's response, or `404` when no client is routed to the path.
 	 */
-	public fetch(request: Request): Promise<Response> {
+	public fetch(request: Request, options: Omit<FetchOptions, 'postPath'> = {}): Promise<Response> {
 		const path = new URL(request.url).pathname;
 		const client = this.#routes.get(path);
 		if (!client) {
@@ -109,7 +110,7 @@ export class ClientManager {
 			);
 		}
 
-		return client.fetch(request, { postPath: path });
+		return client.fetch(request, { ...options, postPath: path });
 	}
 
 	/**

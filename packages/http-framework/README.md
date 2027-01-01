@@ -214,6 +214,17 @@ export default {
 };
 ```
 
+The response is returned as soon as the command replies or defers, and the command goes on, as under `listen()`. A Worker
+ends the work of a request with its response, so give `fetch` its `waitUntil`. Nitro and srvx set it on the request, where
+`fetch` finds it:
+
+```typescript
+export default {
+	fetch: (request: Request, env: unknown, ctx: ExecutionContext) =>
+		client.fetch(request, { postPath: '/interactions', waitUntil: (promise) => ctx.waitUntil(promise) })
+};
+```
+
 `fetch` binds no port, so it does not run what `listen()` runs once its server listens. Call `await client.afterListen()`
 once at start: it runs the `postListen` hooks of the plugins (the API server of `@wolfstar/plugin-api`, the broker
 consumer, the scheduled tasks) and the `commands.register: 'on-start'` registration. A second call waits for the first.
