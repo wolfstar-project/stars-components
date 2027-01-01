@@ -31,7 +31,7 @@ export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
 		errorHandler: raw.errorHandler ?? NITRO_ERROR_HANDLER_ID,
 		virtual: {
 			...raw.virtual,
-			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry),
+			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry, { startOnRequest: isCloudflarePreset(config.experimental.nitro.preset) }),
 			[NITRO_PIECES_ID]: () => createNitroPieces(config),
 			[NITRO_ERROR_HANDLER_ID]: () =>
 				[
@@ -44,6 +44,13 @@ export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
 				].join('\n')
 		}
 	};
+}
+
+/** The name of the instance of Nitro's `$DurableObject` class that runs the client, the one Nitro uses for WebSockets. */
+const DURABLE_INSTANCE = 'server';
+
+function isCloudflarePreset(preset: string | undefined): boolean {
+	return /^cloudflare[-_]/.test(preset ?? '');
 }
 
 export async function createNitroViteConfig(
@@ -100,6 +107,13 @@ export async function createNitroPieces(config: Pick<ResolvedStarsConfig, 'entry
  * set. An entry that default-exports the client (or any object with `fetch(request)`) still works, and gets its
  * `afterListen()` run, since it never calls `listen()`.
  *
+ * An entry may default-export a function that makes the client, and returns it or calls its `listen()`. The function runs
+ * at startup, or with the first request when `startOnRequest` is set. The Cloudflare presets need that: Workers refuse
+ * timers, random values and I/O while a module is evaluated, even one a handler imports, and a client starts timers when
+ * it is made. A start that fails is tried again by the next request. When the Worker has a binding to Nitro's
+ * `$DurableObject` class, its requests are forwarded to one instance, and the client is made there: a Worker cannot use a
+ * connection (Redis, PostgreSQL) that another request opened, a Durable Object can.
+ *
  * The host carries the pieces of the project too (`#stars/nitro-pieces`), which `client.load()` loads when it is given no
  * directory.
  *
@@ -121,7 +135,7 @@ export async function createNitroPieces(config: Pick<ResolvedStarsConfig, 'entry
  * `nitro/app` is imported dynamically: Nitro's routing imports this entry, so a static import is a cycle. In the
  * `cloudflare-module` preset the routing then reads the entry before it exists, and every request gets a 404.
  */
-export function createNitroEntry(entry: string): string {
+export function createNitroEntry(entry: string, { startOnRequest = false }: { startOnRequest?: boolean } = {}): string {
 	return [
 		`import pieces from ${JSON.stringify(NITRO_PIECES_ID)};`,
 		// Not awaited, or the cycle would never settle. Loaded at startup, so a signal handler never has to read a file.
@@ -157,19 +171,46 @@ export function createNitroEntry(entry: string): string {
 		'};',
 		'globalThis[Symbol.for("stars:listen-host")] = host;',
 		`const { default: exported } = await import(${JSON.stringify(entry)});`,
-		'const client = host.client ?? exported;',
-		'const cluster = proc?.getBuiltinModule?.("node:cluster");',
-		'if (typeof client?.fetch !== "function" && cluster?.isPrimary && Object.keys(cluster.workers ?? {}).length > 0) {',
-		'	proc.once("beforeExit", (code) => proc.exit(code));',
-		'	await new Promise(() => {});',
+		'const isStart = typeof exported === "function" && typeof exported.fetch !== "function";',
+		'const serve = (client, request) => (host.client === null ? client.fetch(request) : client.fetch(request, { postPath: host.postPath }));',
+		'const adopted = async (client) => {',
+		'	if (typeof client?.fetch !== "function") throw new TypeError("The Stars Nitro entry must call client.listen(), or default-export an object with fetch(request) or a function that returns one.");',
+		'	if (host.client === null && typeof client.afterListen === "function") await client.afterListen();',
+		'	return client;',
+		'};',
+		...(startOnRequest ? ON_REQUEST : ['const fetchOnRequest = null;']),
+		'let client;',
+		'if (!fetchOnRequest) {',
+		'	const made = isStart ? await exported() : exported;',
+		'	client = host.client ?? made;',
+		'	const cluster = proc?.getBuiltinModule?.("node:cluster");',
+		'	if (typeof client?.fetch !== "function" && cluster?.isPrimary && Object.keys(cluster.workers ?? {}).length > 0) {',
+		'		proc.once("beforeExit", (code) => proc.exit(code));',
+		'		await new Promise(() => {});',
+		'	}',
+		'	await adopted(client);',
+		'	if (proc) {',
+		'		const projectHandles = (signal) => proc.listeners(signal).some((listener) => !listenersBefore.get(signal).has(listener));',
+		'		ownedSignals = new Set(Object.keys(exitSignals).filter(projectHandles));',
+		'		for (const signal of Object.keys(exitSignals)) proc.on(signal, onExitSignal);',
+		'	}',
 		'}',
-		'if (typeof client?.fetch !== "function") throw new TypeError("The Stars Nitro entry must call client.listen(), or default-export an object with fetch(request).");',
-		'if (host.client === null && typeof client.afterListen === "function") await client.afterListen();',
-		'if (proc) {',
-		'	const projectHandles = (signal) => proc.listeners(signal).some((listener) => !listenersBefore.get(signal).has(listener));',
-		'	ownedSignals = new Set(Object.keys(exitSignals).filter(projectHandles));',
-		'	for (const signal of Object.keys(exitSignals)) proc.on(signal, onExitSignal);',
-		'}',
-		'export default { node: { exclusive: false }, fetch: (request) => (host.client === null ? client.fetch(request) : client.fetch(request, { postPath: host.postPath })) };'
+		'export default { node: { exclusive: false }, fetch: fetchOnRequest ?? ((request) => serve(client, request)) };'
 	].join('\n');
 }
+
+const ON_REQUEST = [
+	'let starting;',
+	'const start = () => (starting ??= Promise.resolve().then(exported).then((made) => adopted(host.client ?? made)).catch((error) => {',
+	'	starting = undefined;',
+	'	host.client = null;',
+	'	throw error;',
+	'}));',
+	'const fetchOnRequest = isStart && (async (request) => {',
+	'	const { env, context } = request.runtime?.cloudflare ?? {};',
+	'	const objects = env?.$DurableObject;',
+	// The context of a request in the Durable Object itself is its state, which has the storage:
+	`	if (objects && !context?.storage) return objects.get(objects.idFromName(${JSON.stringify(DURABLE_INSTANCE)})).fetch(request);`,
+	'	return serve(await start(), request);',
+	'}) || null;'
+];

@@ -355,6 +355,102 @@ describe('Nitro presets other than node-server', () => {
 	);
 });
 
+describe('Nitro entry that default-exports a function', () => {
+	const START = `import { Client } from '@wolfstar/http-framework';
+
+export default async function start() {
+	globalThis.__starts = (globalThis.__starts ?? 0) + 1;
+	if (globalThis.__failNextStart) {
+		globalThis.__failNextStart = false;
+		throw new Error('Redis is not ready');
+	}
+	const client = new Client();
+	await client.load();
+	await client.listen({ port: 3000 });
+}
+`;
+	const state = globalThis as { __starts?: number; __failNextStart?: boolean };
+	const context = { waitUntil() {}, passThroughOnException() {} };
+	type Handler = { fetch(request: Request, env?: unknown, context?: unknown): Promise<Response> };
+	let fixture: NitroFixture | undefined;
+	let server: RunningServer | undefined;
+
+	afterEach(async () => {
+		await server?.stop();
+		await fixture?.cleanup();
+		server = undefined;
+		fixture = undefined;
+		delete state.__starts;
+		delete state.__failNextStart;
+		vi.doUnmock('cloudflare:workers');
+		vi.unstubAllEnvs();
+	});
+
+	async function buildWorker(): Promise<Handler> {
+		fixture = await createFixture({ preset: 'cloudflare-module', files: { 'src/main.ts': START } });
+		const { config } = await loadProject({ cwd: fixture.root, env: {} });
+		await build(config);
+		for (const [name, value] of Object.entries({ ...DISCORD_ENV, HTTP_POST_PATH: '/' })) vi.stubEnv(name, value);
+		vi.doMock('cloudflare:workers', () => ({ env: {}, DurableObject: class {} }));
+		return ((await import(pathToFileURL(config.build.output).href)) as { default: Handler }).default;
+	}
+
+	test('starts the client at startup in a preset that keeps a server running', async () => {
+		fixture = await createFixture({ files: { 'src/main.ts': START } });
+		const { config } = await loadProject({ cwd: fixture.root, env: {} });
+		await build(config);
+		server = await startServer(fixture.root, DISCORD_ENV);
+
+		const response = await send(server.url, signed(PING_COMMAND));
+
+		expect(await response.json()).toEqual(commandReply(EXAMPLE_REPLY));
+	}, 60_000);
+
+	test('starts the client once, with the first request, on Cloudflare', async () => {
+		const worker = await buildWorker();
+		expect(state.__starts).toBeUndefined();
+
+		const responses = await Promise.all([worker.fetch(signed(PING), {}, context), worker.fetch(signed(PING_COMMAND), {}, context)]);
+
+		expect(await responses[0].json()).toEqual({ type: 1 });
+		expect(await responses[1].json()).toEqual(commandReply(EXAMPLE_REPLY));
+		expect(state.__starts).toBe(1);
+	}, 60_000);
+
+	test('tries a start that failed again with the next request', async () => {
+		const worker = await buildWorker();
+		state.__failNextStart = true;
+
+		expect((await worker.fetch(signed(PING), {}, context)).status).toBe(500);
+		expect((await worker.fetch(signed(PING), {}, context)).status).toBe(200);
+		expect(state.__starts).toBe(2);
+	}, 60_000);
+
+	test('forwards the requests to the Durable Object of the Worker, which starts the client', async () => {
+		const worker = await buildWorker();
+		const names: string[] = [];
+		const env = {
+			$DurableObject: {
+				idFromName: (name: string) => name,
+				// What Nitro's `$DurableObject#fetch` does: the same app, with the state of the object as its context.
+				get: (name: string) => ({
+					fetch: (request: Request) => {
+						names.push(name);
+						expect(state.__starts).toBeUndefined();
+						return worker.fetch(request, env, { ...context, storage: {} });
+					}
+				})
+			}
+		};
+
+		const response = await worker.fetch(signed(PING), env, context);
+
+		expect(await response.json()).toEqual({ type: 1 });
+		expect(names).toEqual(['server']);
+		expect(state.__starts).toBe(1);
+	}, 60_000);
+});
+
 describe('stars.config registrations in a Nitro build', () => {
 	let fixture: NitroFixture | undefined;
 	let server: RunningServer | undefined;
