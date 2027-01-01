@@ -20,7 +20,7 @@ export function defineNitroConfig(config: NitroConfig): NitroConfig {
 
 export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
 	const raw = config.experimental.nitro as NitroConfig;
-	return {
+	const options: NitroConfig = {
 		...raw,
 		rootDir: config.root,
 		preset: config.experimental.nitro.preset,
@@ -31,7 +31,8 @@ export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
 		errorHandler: raw.errorHandler ?? NITRO_ERROR_HANDLER_ID,
 		virtual: {
 			...raw.virtual,
-			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry, { startOnRequest: isCloudflarePreset(config.experimental.nitro.preset) }),
+			// Read when Nitro asks for it, after `configureNitro` may have changed the preset:
+			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry, { startOnRequest: isCloudflarePreset(options.preset) }),
 			[NITRO_PIECES_ID]: () => createNitroPieces(config),
 			[NITRO_ERROR_HANDLER_ID]: () =>
 				[
@@ -44,6 +45,7 @@ export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
 				].join('\n')
 		}
 	};
+	return options;
 }
 
 /** The name of the instance of Nitro's `$DurableObject` class that runs the client, the one Nitro uses for WebSockets. */
@@ -110,7 +112,8 @@ export async function createNitroPieces(config: Pick<ResolvedStarsConfig, 'entry
  * An entry may default-export a function that makes the client, and returns it or calls its `listen()`. The function runs
  * at startup, or with the first request when `startOnRequest` is set. The Cloudflare presets need that: Workers refuse
  * timers, random values and I/O while a module is evaluated, even one a handler imports, and a client starts timers when
- * it is made. A start that fails is tried again by the next request. When the Worker has a binding to Nitro's
+ * it is made. A start that fails is logged, answered with a 503 that
+ * does not say why (the signature of the request is not verified yet), and tried again by the next request. When the Worker has a binding to Nitro's
  * `$DurableObject` class, its requests are forwarded to one instance, and the client is made there: a Worker cannot use a
  * connection (Redis, PostgreSQL) that another request opened, a Durable Object can.
  *
@@ -171,7 +174,7 @@ export function createNitroEntry(entry: string, { startOnRequest = false }: { st
 		'};',
 		'globalThis[Symbol.for("stars:listen-host")] = host;',
 		`const { default: exported } = await import(${JSON.stringify(entry)});`,
-		'const isStart = typeof exported === "function" && typeof exported.fetch !== "function";',
+		'const isStart = host.client === null && typeof exported === "function" && typeof exported.fetch !== "function";',
 		'const serve = (client, request) => (host.client === null ? client.fetch(request) : client.fetch(request, { postPath: host.postPath }));',
 		'const adopted = async (client) => {',
 		'	if (typeof client?.fetch !== "function") throw new TypeError("The Stars Nitro entry must call client.listen(), or default-export an object with fetch(request) or a function that returns one.");',
@@ -211,6 +214,11 @@ const ON_REQUEST = [
 	'	const objects = env?.$DurableObject;',
 	// The context of a request in the Durable Object itself is its state, which has the storage:
 	`	if (objects && !context?.storage) return objects.get(objects.idFromName(${JSON.stringify(DURABLE_INSTANCE)})).fetch(request);`,
-	'	return serve(await start(), request);',
+	'	const client = await start().catch((error) => {',
+	'		console.error("[stars] The client could not start:", error);',
+	'		return null;',
+	'	});',
+	'	if (client === null) return Response.json({ message: "Service Unavailable" }, { status: 503 });',
+	'	return serve(client, request);',
 	'}) || null;'
 ];

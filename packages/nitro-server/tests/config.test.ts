@@ -43,6 +43,18 @@ describe('Nitro configuration', () => {
 			await f.cleanup();
 		}
 	});
+	test('picks when the client starts from the preset a hook sets', async () => {
+		const f = await fixture(true);
+		try {
+			const config = createNitroConfig(f.config);
+			const entry = () => (config.virtual![NITRO_ENTRY_ID] as () => string)();
+			const atStartup = entry();
+			config.preset = 'cloudflare-module';
+			expect(entry()).not.toBe(atStartup);
+		} finally {
+			await f.cleanup();
+		}
+	});
 	test('awaits configuration hooks and retains plugins', async () => {
 		const f = await fixture(true);
 		try {

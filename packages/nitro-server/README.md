@@ -40,7 +40,8 @@ instead still works, and the server entry runs its `afterListen()` before the fi
 
 Workers refuse timers, random values and I/O while a module is evaluated, and a client starts timers when it is made.
 Default-export a function that makes the client. With a `cloudflare-*` preset it runs with the first request. With the
-other presets it runs at startup.
+other presets it runs at startup. When the start fails, the Worker logs the error, answers 503 and tries again with the
+next request.
 
 ```typescript
 import { Client } from '@wolfstar/http-framework';
@@ -48,7 +49,7 @@ import { Client } from '@wolfstar/http-framework';
 export default async function start() {
 	const client = new Client();
 	await client.load();
-	await client.listen();
+	await client.listen({ port: 3000 }); // Hands the client to Nitro, and binds no port
 }
 ```
 
@@ -75,7 +76,7 @@ export default defineConfig({
 
 Without the binding the client runs in the Worker, which has two limits:
 
-- What a command does after its first reply is cancelled, so a deferred reply may never be edited.
+- What a command does after its reply may be cancelled.
 - A connection opened by one request (Redis, PostgreSQL) cannot be used by another.
 
 The modules the entry imports, and the pieces, must do no I/O and start no timer when they are evaluated. Move that work

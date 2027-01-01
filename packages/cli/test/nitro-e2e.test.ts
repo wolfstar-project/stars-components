@@ -406,6 +406,24 @@ export default async function start() {
 		expect(await response.json()).toEqual(commandReply(EXAMPLE_REPLY));
 	}, 60_000);
 
+	test('does not run an exported function when the entry already called listen()', async () => {
+		fixture = await createFixture({
+			files: {
+				'src/main.ts': `${START}
+await start();
+if (globalThis.__starts !== 1) throw new Error('started twice');
+setTimeout(() => globalThis.__starts === 1 || process.exit(1), 50);
+`
+			}
+		});
+		const { config } = await loadProject({ cwd: fixture.root, env: {} });
+		await build(config);
+		server = await startServer(fixture.root, DISCORD_ENV);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+
+		expect((await send(server.url, signed(PING))).status).toBe(200);
+	}, 60_000);
+
 	test('starts the client once, with the first request, on Cloudflare', async () => {
 		const worker = await buildWorker();
 		expect(state.__starts).toBeUndefined();
@@ -421,7 +439,15 @@ export default async function start() {
 		const worker = await buildWorker();
 		state.__failNextStart = true;
 
-		expect((await worker.fetch(signed(PING), {}, context)).status).toBe(500);
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+		const failed = await worker.fetch(signed(PING), {}, context);
+		expect(failed.status).toBe(503);
+		// Anybody can send this request: the error is for the log only.
+		expect(await failed.text()).not.toContain('Redis');
+		expect(log).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ message: 'Redis is not ready' }));
+		log.mockRestore();
+
 		expect((await worker.fetch(signed(PING), {}, context)).status).toBe(200);
 		expect(state.__starts).toBe(2);
 	}, 60_000);
