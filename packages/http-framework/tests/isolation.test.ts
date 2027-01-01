@@ -105,7 +105,9 @@ describe('isolated clients', () => {
 		const betaPost = stubFollowups(beta);
 		const manager = manage({ routes: { '/alpha': alpha.client, '/beta': beta.client } });
 
-		const alphaResponse = await manager.fetch(await signedRequest('http://localhost/alpha', alpha.privateKey, interaction('200')));
+		const waitUntil = vi.fn();
+		const alphaResponse = await manager.fetch(await signedRequest('http://localhost/alpha', alpha.privateKey, interaction('200')), { waitUntil });
+		expect(waitUntil).toHaveBeenCalledOnce();
 		const betaResponse = await manager.fetch(await signedRequest('http://localhost/beta', beta.privateKey, interaction('201')));
 
 		expect(alphaResponse.status).toBe(200);

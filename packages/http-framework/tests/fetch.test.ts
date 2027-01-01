@@ -151,14 +151,16 @@ describe('Client#fetch', () => {
 			expect(steps).toContain('finished');
 		});
 
-		test('never rejects what it gives to waitUntil', async () => {
+		test('logs an error nothing handles after the reply, and never rejects what it gives to waitUntil', async () => {
 			const waitUntil = vi.fn<(promise: Promise<unknown>) => void>();
 			const { client } = await run({ waitUntil });
-			client.on('error', () => {});
+			const log = vi.spyOn(client.logger, 'error').mockImplementation(() => {});
 			await vi.waitFor(() => expect(steps).toContain('deferred'));
-			fail(new Error('boom'));
+			const error = new Error('boom');
+			fail(error);
 
 			await expect(waitUntil.mock.calls[0][0]).resolves.toBeUndefined();
+			expect(log).toHaveBeenCalledWith(expect.any(String), error);
 		});
 	});
 });
