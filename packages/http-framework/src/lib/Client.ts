@@ -22,7 +22,7 @@ import { PluginHook } from './types/Enums.js';
 import { ErrorMessages, Payloads } from './utils/constants.js';
 import { createIsolatedContainer } from './utils/isolation.js';
 import { FetchServerResponse, toIncomingMessage } from './utils/fetch-bridge.js';
-import { getBundledPieces, loadBundledPieces } from './utils/bundled-pieces.js';
+import { getBundledPieces, registerBundledPieces } from './utils/bundled-pieces.js';
 import { getListenHost } from './utils/listen-host.js';
 import { LogLevel, type ILogger } from './utils/logger/ILogger.js';
 import { Logger } from './utils/logger/Logger.js';
@@ -198,9 +198,9 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 		if (options.baseUserDirectory !== null && bundled === null) {
 			this.container.stores.registerPath(options.baseUserDirectory);
 		}
+		if (bundled !== null) registerBundledPieces(this.container.stores, bundled);
 
 		await this.container.stores.load();
-		if (bundled !== null) await loadBundledPieces(this.container.stores, bundled);
 
 		if (this.options.hmr && (this.options.hmr.enabled ?? true)) {
 			this.hmr = new HotModuleReloader(this.options.hmr, this.container);

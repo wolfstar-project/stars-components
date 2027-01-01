@@ -11,7 +11,7 @@ An HTTP bot built and served by **Nitro**, through the `stars` CLI's experimenta
   the generated server entry takes the client and forwards every request to `client.fetch(request)`, the Fetch-based
   counterpart of `listen()`. An entry that default-exports the loaded `Client` instead still works
 - `stars build` writes `.output/` (not `dist/`) laid out for the preset; `stars dev` rebuilds and restarts on changes
-- Pieces are loaded with `container.stores.loadPiece`, since the bundle has no `commands` directory to scan
+- `client.load()` loads the pieces of `src/commands` from the bundle: `stars build` puts them in the output
 
 ## Setup
 

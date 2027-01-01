@@ -1,8 +1,11 @@
 import { TestableClient } from '@wolfstar/http-framework-test-utils';
 import { Piece, Store } from '@sapphire/pieces';
-import { Command, ListenHostKey, type BundledPieces } from '../src/index.js';
+import { Command, InteractionHandler, ListenHostKey, RegisterCommand, type BundledPieces } from '../src/index.js';
 
 class PingCommand extends Command {}
+@RegisterCommand((builder) => builder.setName('pong').setDescription('A registered command'))
+class PongCommand extends Command {}
+
 class AlphaPiece extends Piece {}
 class BetaPiece extends Piece {}
 
@@ -68,7 +71,6 @@ describe('Client#load with the pieces of a bundle', () => {
 
 		expect([...alphas.keys()]).toEqual(['one']);
 		expect([...betas.keys()]).toEqual(['one', 'two', 'three']);
-		expect(Object.hasOwn(alphas.strategy, 'preload')).toBe(false);
 	});
 
 	test('GIVEN a module that throws THEN it is reported and the others are loaded', async () => {
@@ -94,5 +96,47 @@ describe('Client#load with the pieces of a bundle', () => {
 		await new TestableClient().load({ baseUserDirectory: null });
 
 		expect(ping).not.toHaveBeenCalled();
+	});
+
+	test('GIVEN isolated clients that load at once THEN each one loads all of its pieces', async () => {
+		const names = ['a', 'b', 'c', 'd', 'e'];
+		const load = async () => {
+			await later();
+			return { Handler: class extends InteractionHandler {} };
+		};
+		bundle(Object.fromEntries(names.map((name) => [`interaction-handlers/${name}.js`, load])));
+		const clients = [new TestableClient({ isolated: true }), new TestableClient({ isolated: true })];
+		const loads = [clients[0].load()];
+		// The first client ends while the second still has pieces to load:
+		await new Promise((resolve) => setTimeout(resolve, 12));
+		loads.push(clients[1].load());
+		await Promise.all(loads);
+
+		for (const client of clients) {
+			expect([...client.container.stores.get('interaction-handlers').keys()]).toEqual(names);
+			await client.destroy();
+		}
+	});
+
+	test('GIVEN a reload THEN the pieces and their registrations are still there', async () => {
+		bundle({ 'commands/pong.js': async () => ({ PongCommand }) });
+		const client = new TestableClient({ isolated: true });
+		await client.load();
+		await client.registry.loadCommands(null);
+
+		expect(client.container.stores.get('commands').has('pong')).toBe(true);
+		expect(client.registry.toJSON().map(({ name }) => name)).toEqual(['pong']);
+		await client.destroy();
+	});
+
+	test('GIVEN a command that is also given to loadPiece THEN it stays registered', async () => {
+		bundle({ 'commands/pong.js': async () => ({ PongCommand }) });
+		const client = new TestableClient({ isolated: true });
+		await client.container.stores.loadPiece({ name: 'pong', piece: PongCommand, store: 'commands' });
+		await client.load();
+
+		expect(client.container.stores.get('commands').size).toBe(1);
+		expect(client.registry.toJSON().map(({ name }) => name)).toEqual(['pong']);
+		await client.destroy();
 	});
 });

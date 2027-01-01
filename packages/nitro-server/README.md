@@ -14,6 +14,8 @@ source.
 
 - Call `client.load()` with no `baseUserDirectory`. With one, the client scans that directory.
 - A path you register yourself with `stores.registerPath()` is still scanned, so it must exist where the server runs.
+- A bundle holds one class for each piece. Do not load the same pieces in a default client and in an isolated one: the
+  commands would only be registered by the isolated client.
 - A file the code opens at runtime, such as the script of a `node:worker_threads` worker, is not in the output.
 
 ## Plugins
