@@ -306,6 +306,9 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 	 *
 	 * The Discord public key given at construction is imported once and reused across every call, the same lifetime
 	 * `listen()` gives its own signing key.
+	 *
+	 * The response is returned as soon as the handler replies, and the handler goes on: Discord waits 3 seconds for a
+	 * reply, and a deferred one is edited later. See {@link FetchOptions.waitUntil}.
 	 * @param request The interaction request.
 	 * @param options The fetch options.
 	 */
@@ -316,7 +319,17 @@ export class Client extends AsyncEventEmitter<MappedClientEvents> {
 
 		const incoming = toIncomingMessage(request);
 		const outgoing = new FetchServerResponse();
-		await this.handleRawHttpMessage(incoming, outgoing as unknown as ServerResponse, path, key);
+		const handled = this.handleRawHttpMessage(incoming, outgoing as unknown as ServerResponse, path, key);
+		await Promise.race([handled, outgoing.ended]);
+
+		// The handler replied and may work on, as it does under `listen()`. Its errors have no response to go to anymore:
+		const rest = handled.then(
+			() => {},
+			(error: unknown) => this.logger.error('An interaction handler failed after its reply:', error)
+		);
+		const waitUntil = options.waitUntil ?? (request as { waitUntil?: FetchOptions['waitUntil'] }).waitUntil?.bind(request);
+		waitUntil?.(rest);
+
 		return outgoing.toResponse();
 	}
 
@@ -540,6 +553,13 @@ export interface FetchOptions {
 	 * @default process.env.HTTP_POST_PATH ?? '/'
 	 */
 	postPath?: string;
+
+	/**
+	 * Keeps the runtime alive until a promise settles, such as the `ctx.waitUntil` of a Worker. It is given the rest of
+	 * the handler once the reply is sent, so a deferred reply is still edited where the work of a request ends with its
+	 * response. The `waitUntil` of the request is used by default, which Nitro and srvx set.
+	 */
+	waitUntil?(promise: Promise<unknown>): void;
 }
 
 export namespace Client {

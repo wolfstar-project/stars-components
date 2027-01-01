@@ -26,8 +26,18 @@ export class FetchServerResponse extends EventEmitter {
 	public statusCode = 200;
 	public writableEnded = false;
 	public closed = false;
+	/** Settles when the response is complete: what the handler does after that is not waited for. */
+	public readonly ended: Promise<void>;
+	#resolveEnded!: () => void;
 	readonly #headers = new Headers();
 	#body: string | undefined;
+
+	public constructor() {
+		super();
+		this.ended = new Promise((resolve) => {
+			this.#resolveEnded = resolve;
+		});
+	}
 
 	public setHeader(name: string, value: string): void {
 		this.#headers.set(name, value);
@@ -37,7 +47,9 @@ export class FetchServerResponse extends EventEmitter {
 		this.#body = chunk;
 		this.writableEnded = true;
 		this.closed = true;
-		queueMicrotask(() => this.emit('close'));
+		this.#resolveEnded();
+		// A timer and not a microtask, so the response is on its way before the handler goes on, to edit it for example:
+		setTimeout(() => this.emit('close'), 0);
 		return this;
 	}
 
