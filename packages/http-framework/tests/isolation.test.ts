@@ -113,12 +113,13 @@ describe('isolated clients', () => {
 		expect(betaResponse.status).toBe(200);
 		expect(await betaResponse.json()).toEqual({ type: InteractionResponseType.ChannelMessageWithSource, data: { content: 'beta' } });
 
-		expect(alphaPost).toHaveBeenCalledOnce();
+		// The command follows up once its response is sent:
+		await vi.waitFor(() => expect(alphaPost).toHaveBeenCalledOnce());
 		expect(alphaPost).toHaveBeenCalledWith(
 			Routes.webhook('200', 'interaction-token-200'),
 			expect.objectContaining({ body: { content: 'alpha follow-up' } })
 		);
-		expect(betaPost).toHaveBeenCalledOnce();
+		await vi.waitFor(() => expect(betaPost).toHaveBeenCalledOnce());
 		expect(betaPost).toHaveBeenCalledWith(
 			Routes.webhook('201', 'interaction-token-201'),
 			expect.objectContaining({ body: { content: 'beta follow-up' } })
