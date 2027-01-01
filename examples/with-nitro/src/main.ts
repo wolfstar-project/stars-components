@@ -1,12 +1,10 @@
 import { Client, container } from '@wolfstar/http-framework';
-import { PingCommand } from './commands/ping.js';
 
 // Nitro loads `.env` in development; in production the variables come from the deployment platform.
 const client = new Client();
 
-// Nitro bundles the application, dependencies included, into `.output/server`: pieces are loaded explicitly.
-await container.stores.loadPiece({ name: 'ping', piece: PingCommand, store: 'commands' });
-await client.load({ baseUserDirectory: null });
+// `stars build` bundles the application, pieces and dependencies included, into `.output/server`.
+await client.load();
 
 const guildId = process.env.REGISTRY_GUILD_ID;
 void (guildId ? container.applicationCommandRegistry.pushAllCommandsInGuild(guildId) : container.applicationCommandRegistry.pushGlobalCommands());

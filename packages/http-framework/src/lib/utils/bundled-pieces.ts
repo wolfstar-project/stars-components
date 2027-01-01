@@ -1,5 +1,5 @@
-import type { StoreRegistry } from '@sapphire/pieces';
-import { join } from 'node:path';
+import type { ILoaderStrategy, ModuleData, Piece, Store, StoreRegistry } from '@sapphire/pieces';
+import { resolve } from 'node:path';
 import { ListenHostKey } from './listen-host.js';
 
 /**
@@ -25,38 +25,43 @@ export function getBundledPieces(): BundledPieces | null {
 }
 
 /**
- * Loads the modules of `bundled` into the stores their first directory names, the way {@link StoreRegistry.load} loads
- * a directory: with the strategy of each store, so names, skipped files and {@link Piece.location} are the same. A
- * module that fails goes to the `onError` of the strategy, and the others are still loaded.
+ * Registers the directories of `bundled` in the stores, as {@link StoreRegistry.registerPath} does with the ones of a
+ * project, and gives each store the files of its own. The stores then load, skip, report and reload those pieces as they
+ * do with files: names, skipped files and {@link Piece.location} are the same.
+ *
+ * Only the stores are changed. Their strategies may be shared, by stores and by isolated clients that load at once.
  */
-export async function loadBundledPieces(stores: StoreRegistry, { root, modules }: BundledPieces): Promise<void> {
-	const files = new Map(Object.entries(modules).map(([path, load]) => [join(root, path), { path, load }]));
+export function registerBundledPieces(stores: StoreRegistry, { root, modules }: BundledPieces): void {
+	for (const store of stores.values()) {
+		const directory = resolve(root, store.name);
+		const files = new Map(
+			Object.entries(modules)
+				.filter(([path]) => path.startsWith(`${store.name}/`))
+				.map(([path, load]) => [resolve(root, path), load])
+		);
 
-	// The strategies import a file from its path. Stores may share one, so each is given the bundle once, for all of them:
-	const strategies = new Set([...stores.values()].map((store) => store.strategy));
-	const restore = [...strategies].map((strategy) => {
-		const original = Object.getOwnPropertyDescriptor(strategy, 'preload');
-		const preload = strategy.preload.bind(strategy);
-		// Each strategy types the module for its own pieces, which a bundle of every store cannot:
-		strategy.preload = ((file) => files.get(file.path)?.load() ?? preload(file)) as typeof strategy.preload;
-		return () => (original ? Object.defineProperty(strategy, 'preload', original) : Reflect.deleteProperty(strategy, 'preload'));
+		// `Store#loadPath` is private in the types only, and `Store#loadAll` has no other way in:
+		const target = store as unknown as { loadPath(path: string): AsyncIterableIterator<Piece> };
+		const loadPath = target.loadPath.bind(store);
+		target.loadPath = (path) => (path === directory ? loadFiles(store, directory, files) : loadPath(path));
+		store.registerPath(directory);
+	}
+}
+
+async function* loadFiles(store: Store<Piece>, root: string, files: Map<string, () => Promise<Record<PropertyKey, unknown>>>) {
+	// The strategy imports a file from its path. This one reads the bundle, and leaves the strategy of the store as it is:
+	const strategy: ILoaderStrategy<Piece> = Object.create(store.strategy, {
+		preload: { value: (file: ModuleData) => files.get(file.path)!() }
 	});
 
-	try {
-		await Promise.all(
-			[...stores.values()].map(async (store) => {
-				const prefix = `${store.name}/`;
-				for (const [full, { path }] of files) {
-					if (!path.startsWith(prefix)) continue;
-					try {
-						await store.load(join(root, store.name), path.slice(prefix.length));
-					} catch (error) {
-						store.strategy.onError(error as Error, full);
-					}
-				}
-			})
-		);
-	} finally {
-		for (const undo of restore) undo();
+	for (const path of files.keys()) {
+		const data = strategy.filter(path);
+		if (data === null) continue;
+		try {
+			const file = { root, ...data };
+			for await (const Ctor of strategy.load(store, file)) yield store.construct(Ctor, file);
+		} catch (error) {
+			store.strategy.onError(error as Error, path);
+		}
 	}
 }
