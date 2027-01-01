@@ -36,6 +36,52 @@ instead still works, and the server entry runs its `afterListen()` before the fi
   shards, so keep the sharder off in development. The other strategies are not supported: the manager would get no client
   and fail on start.
 
+## Cloudflare Workers
+
+Workers refuse timers, random values and I/O while a module is evaluated, and a client starts timers when it is made.
+Default-export a function that makes the client. With a `cloudflare-*` preset it runs with the first request. With the
+other presets it runs at startup. When the start fails, the Worker logs the error, answers 503 and tries again with the
+next request.
+
+```typescript
+import { Client } from '@wolfstar/http-framework';
+
+export default async function start() {
+	const client = new Client();
+	await client.load();
+	await client.listen({ port: 3000 }); // Hands the client to Nitro, and binds no port
+}
+```
+
+Run the client in a Durable Object. Nitro exports the class, and declaring its binding is enough: the Worker then
+forwards every request to one instance.
+
+```typescript
+export default defineConfig({
+	experimental: {
+		enableVite: true,
+		enableNitro: true,
+		nitro: {
+			preset: 'cloudflare-module',
+			cloudflare: {
+				wrangler: {
+					durable_objects: { bindings: [{ name: '$DurableObject', class_name: '$DurableObject' }] },
+					migrations: [{ tag: 'v1', new_sqlite_classes: ['$DurableObject'] }]
+				}
+			}
+		}
+	}
+});
+```
+
+Without the binding the client runs in the Worker, which has two limits:
+
+- What a command does after its reply may be cancelled.
+- A connection opened by one request (Redis, PostgreSQL) cannot be used by another.
+
+The modules the entry imports, and the pieces, must do no I/O and start no timer when they are evaluated. Move that work
+into the function. The gateway connection, the sharder and the scheduled tasks still need a process that stays alive.
+
 ## Programmatic usage
 
 The package exports `NitroBuilder`. Pass a resolved `StarsConfig` and a `BuilderContext` from `@wolfstar/schema`:
