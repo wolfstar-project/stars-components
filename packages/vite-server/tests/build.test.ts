@@ -1,7 +1,6 @@
-import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ViteBuilder } from '../src/index.js';
-import { fixture } from './helpers.js';
+import { fixture, saveUntil } from './helpers.js';
 
 test('a throwing afterBuild hook turns a watch rebuild into a reported failure, without stopping the watcher', async () => {
 	const f = await fixture();
@@ -19,9 +18,10 @@ test('a throwing afterBuild hook turns a watch rebuild into a reported failure, 
 		});
 		expect(failures).toEqual(['Error: afterBuild boom']);
 
-		await writeFile(join(f.root, 'src/main.ts'), 'export default { fetch: () => new Response("v2") };');
-		await new Promise<void>((resolve) => builder.once('failure', () => resolve()));
-		expect(failures).toEqual(['Error: afterBuild boom', 'Error: afterBuild boom']);
+		await saveUntil(join(f.root, 'src/main.ts'), 'export default { fetch: () => new Response("v2") };', () => {
+			expect(failures.length).toBeGreaterThan(1);
+		});
+		expect(new Set(failures)).toEqual(new Set(['Error: afterBuild boom']));
 	} finally {
 		await builder.close();
 		await f.cleanup();

@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { createViteServer, ViteBuilder } from '../src/index.js';
-import { fixture } from './helpers.js';
+import { fixture, saveUntil } from './helpers.js';
 
 describe('standalone Vite integration', () => {
 	test('builds without a vite.config and runs typed hooks', async () => {
@@ -54,8 +54,7 @@ describe('standalone Vite integration', () => {
 			const response = await fetch(url, { method: 'POST', body: '{"type":1}' });
 			expect(response.headers.get('x-stars')).toBe('test');
 			expect(await response.text()).toBe('{"type":1}');
-			await writeFile(join(f.root, 'src/main.ts'), 'export default { fetch: () => new Response("updated") };');
-			await vi.waitFor(async () => {
+			await saveUntil(join(f.root, 'src/main.ts'), 'export default { fetch: () => new Response("updated") };', async () => {
 				expect(await (await fetch(url)).text()).toBe('updated');
 			});
 			await server.close();
