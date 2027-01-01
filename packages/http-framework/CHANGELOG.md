@@ -1,5 +1,20 @@
 # Changelog
 
+## 7.4.0
+
+### Minor Changes
+
+- [#502](https://github.com/wolfstar-project/stars-components/pull/502) [`31dc2ad`](https://github.com/wolfstar-project/stars-components/commit/31dc2ade4a45c1b0a2cfd3bf4065027f020be46c) - Return the response of `Client#fetch` as soon as the command replies, so a deferred reply reaches Discord in time. The rest of the command goes on, kept alive by the new `waitUntil` option or by the `waitUntil` of the request.
+
+    A Worker that calls `fetch` itself must now pass `waitUntil: (promise) => ctx.waitUntil(promise)`, or what a command does after its reply may be cancelled. `ClientManager#fetch` takes the option too. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
+- [#500](https://github.com/wolfstar-project/stars-components/pull/500) [`cdca1d4`](https://github.com/wolfstar-project/stars-components/commit/cdca1d45eb2aea4219b22a530ccbc04659ab25d4) - Put the pieces of a project in the Nitro output. `client.load()` loads them from the bundle instead of scanning `dist/`, with the same names and directories, so a project with a `commands` directory needs no `loadPiece` call. Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
+### Patch Changes
+
+- Updated dependencies []:
+    - @wolfstar/cli@3.0.7
+
 ## 7.3.2
 
 ### Patch Changes

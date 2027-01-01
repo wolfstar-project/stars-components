@@ -1,5 +1,12 @@
 # with-subcommands-js
 
+## 0.0.55
+
+### Patch Changes
+
+- Updated dependencies [[`31dc2ad`](https://github.com/wolfstar-project/stars-components/commit/31dc2ade4a45c1b0a2cfd3bf4065027f020be46c), [`cdca1d4`](https://github.com/wolfstar-project/stars-components/commit/cdca1d45eb2aea4219b22a530ccbc04659ab25d4)]:
+    - @wolfstar/http-framework@7.4.0
+
 ## 0.0.54
 
 ### Patch Changes
