@@ -18,6 +18,8 @@ export interface CloudflareModuleOptions {
 
 /** The class Nitro exports, which takes the name of its binding too. */
 const DURABLE_OBJECT = '$DurableObject';
+/** The migration of a project that has none of its own. Its tag is on the Workers already deployed, so it never changes. */
+const MIGRATION = { tag: 'stars-v1', new_sqlite_classes: [DURABLE_OBJECT] };
 const HYPERDRIVE_PLUGIN_ID = '#stars/cloudflare-hyperdrive';
 
 /**
@@ -60,12 +62,18 @@ function addDurableObject(wrangler: Wrangler): void {
 		wrangler.durable_objects = { ...wrangler.durable_objects, bindings: [...bindings, { name: DURABLE_OBJECT, class_name: DURABLE_OBJECT }] };
 	}
 
-	// Cloudflare applies the migrations after the last one it knows, so this one is the first and never changes its tag:
 	const migrations = wrangler.migrations ?? [];
 	const isCreated = migrations.some((migration) =>
 		[...(migration.new_sqlite_classes ?? []), ...(migration.new_classes ?? [])].includes(DURABLE_OBJECT)
 	);
-	if (!isCreated) wrangler.migrations = [{ tag: 'stars-v1', new_sqlite_classes: [DURABLE_OBJECT] }, ...migrations];
+	if (isCreated) return;
+	// Cloudflare skips the migrations that are before the last one it applied, and only the project knows which one is:
+	if (migrations.length > 0) {
+		throw new Error(
+			`\`cloudflare.durableObject\` needs a migration that creates ${DURABLE_OBJECT}. Add ${JSON.stringify(MIGRATION)} to \`nitro.cloudflare.wrangler.migrations\`: first when this Worker was deployed with \`durableObject\` and no migrations of its own, last otherwise.`
+		);
+	}
+	wrangler.migrations = [MIGRATION];
 }
 
 function addHyperdrive(nitro: NitroConfig, hyperdrive: Record<string, string>): void {
