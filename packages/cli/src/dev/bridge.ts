@@ -12,6 +12,9 @@ export const DUMP_ENV = 'STARS_COMMANDS_DUMP';
 /** The first `@wolfstar/http-framework` with object plugins (`Client.use({ name, postListen })`), which the bridge is. */
 export const BRIDGE_FRAMEWORK_VERSION = '6.1.0';
 
+/** The package the bridge registers its plugin on. */
+export const FRAMEWORK = '@wolfstar/http-framework';
+
 /** An application command as the bot would register it: the JSON body Discord receives. */
 export interface CommandData {
 	name: string;
@@ -282,17 +285,22 @@ if (typeof process.send === 'function') {
  * has its own copy, which the preload cannot reach: the bridge stays silent there too.
  */
 export function bridgeImportArgs(config: ResolvedStarsConfig): string[] {
-	const version = findInstalledVersion(config.root, '@wolfstar/http-framework');
-	if (version === null || !isAtLeast(version, BRIDGE_FRAMEWORK_VERSION)) return [];
+	if (!hasBridgeFramework(config)) return [];
 
 	let framework: string;
 	try {
-		framework = resolveSync('@wolfstar/http-framework', { url: pathToFileURL(`${config.root}/package.json`).href });
+		framework = resolveSync(FRAMEWORK, { url: pathToFileURL(`${config.root}/package.json`).href });
 	} catch {
 		return [];
 	}
 
 	return ['--import', `data:text/javascript,${encodeURIComponent(bridgeModuleSource(framework))}`];
+}
+
+/** Whether the framework the project installed has the object plugins the bridge is. */
+export function hasBridgeFramework(config: ResolvedStarsConfig): boolean {
+	const version = findInstalledVersion(config.root, FRAMEWORK);
+	return version !== null && isAtLeast(version, BRIDGE_FRAMEWORK_VERSION);
 }
 
 /** Compares the `major.minor.patch` of two versions; a prerelease counts as its release. */
