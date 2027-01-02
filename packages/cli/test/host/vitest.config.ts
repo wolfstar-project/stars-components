@@ -21,6 +21,8 @@ export default defineProject({
 		name: '@wolfstar/cli:host',
 		globals: true,
 		isolate: true,
+		// The one of `vitest.shared.ts`: Vitest refuses to run projects with different ones in the same group.
+		maxWorkers: 1,
 		testTimeout: process.platform === 'win32' ? 60_000 : 30_000
 	}
 });
