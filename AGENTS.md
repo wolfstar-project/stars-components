@@ -289,7 +289,10 @@ Applies to any agent running in a cloud VM (Cursor Cloud, Claude Code on the web
   `enableNitro` (both it and `experimental.nitro` is `NITRO_CONFIG_DUPLICATED`). The preset is resolved as Nuxt does,
   `stars build --preset` > `NITRO_PRESET` > `SERVER_PRESET` > `nitro.preset`, else `null`, which lets Nitro detect the
   host (`defaultPreset: 'node-server'`). Nitro only knows a detected preset once it is created, so the entry reads it from
-  the `stars:preset` Nitro module and not from the configuration. `stars dev` always passes `node-server`: the bot runs
+  the `stars:preset` Nitro module and not from the configuration. Presets with an output directory of their own
+  (`.vercel/output`) keep it unless `build.outDir` is set, and `BuildOutcome.output` says where a build went. The tests of a
+  detected host are in `packages/cli/test/host`, a Vitest project with a process for each file: Nitro reads the host once,
+  when it is loaded. `stars dev` always passes `node-server`: the bot runs
   in a child `node` process there.
 
 <!-- BEGIN:turborepo-agent-rules -->

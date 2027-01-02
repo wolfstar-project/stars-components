@@ -5,7 +5,8 @@ An HTTP bot built and served by **Nitro**, turned on by the `nitro` key of the `
 ## What it shows
 
 - [`stars.config.ts`](./stars.config.ts) — `nitro: {}`, which is all it takes
-- [`src/main.ts`](./src/main.ts) — the entry calls `client.listen()` as on `node:http`. Under Nitro it binds no port:
+- [`src/main.ts`](./src/main.ts) — the entry exports the function that makes the client, so it also runs on Cloudflare
+  Workers, which refuse timers and I/O while a module loads. It calls `client.listen()` as on `node:http`. Under Nitro it binds no port:
   the generated server entry takes the client and forwards every request to `client.fetch(request)`, the Fetch-based
   counterpart of `listen()`. An entry that default-exports the loaded `Client` instead still works
 - `stars build` writes `.output/` (not `dist/`) laid out for the preset; `stars dev` rebuilds and restarts on changes

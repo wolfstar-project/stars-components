@@ -578,6 +578,9 @@ The [preset](https://nitro.build/deploy) says which host the build is for. The f
 4. the host Nitro detects in its own builds (Vercel, Netlify, Cloudflare and others)
 5. `node-server`
 
+The output goes to `.output/`, or to the directory the host deploys when the preset has one (`.vercel/output`,
+`.netlify`). `build.outDir` takes its place.
+
 `stars dev` always runs the bot on Node, whatever the preset. `experimental.enableNitro` with `experimental.nitro` still
 works, but not next to the top-level `nitro`.
 

@@ -1,6 +1,8 @@
+import { existsSync } from 'node:fs';
 import { join, relative, resolve, isAbsolute } from 'node:path';
 import type { BuilderContext, ResolvedStarsConfig } from '@wolfstar/schema';
 import { ServerBuilder, createBuildLogger, type ServerHooks } from '@wolfstar/vite-server/internal';
+import type { Nitro } from 'nitro/types';
 import picomatch from 'picomatch';
 import { createNitroViteConfig, type NitroHooks } from './config.js';
 
@@ -13,8 +15,15 @@ export class NitroBuilder extends ServerBuilder {
 	) {
 		super(config, context, hooks);
 	}
-	protected async compile(): Promise<void> {
-		const { vite, options } = await createNitroViteConfig(this.config, this.context, this.hooks);
+	protected async compile(): Promise<string | void> {
+		let output: Nitro['options']['output'] | undefined;
+		const { vite, options } = await createNitroViteConfig(this.config, this.context, {
+			...this.hooks,
+			initNitro: (nitro) => {
+				({ output } = nitro.options);
+				return this.hooks.initNitro?.(nitro);
+			}
+		});
 		options.customLogger ??= createBuildLogger(vite, (level, text) => {
 			this.emit('log', level, text);
 		});
@@ -22,6 +31,10 @@ export class NitroBuilder extends ServerBuilder {
 		this.emit('progress', 0.2, 'building Nitro server');
 		const builder = await vite.createBuilder(options, null);
 		await builder.buildApp();
+		if (!output) return;
+		// A preset of a host that runs functions has no such entry, only a directory to deploy:
+		const entry = join(output.dir, 'server', 'index.mjs');
+		return existsSync(entry) ? entry : output.dir;
 	}
 	protected async startWatching(): Promise<void> {
 		const { watch } = await import('chokidar');

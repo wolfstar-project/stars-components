@@ -21,7 +21,7 @@ export interface StarsBuildConfig {
 	tool?: StarsBuildTool | 'auto';
 	/**
 	 * The directory, relative to {@link StarsConfig.root}, the build writes into.
-	 * @default 'dist', or '.output' when `experimental.enableNitro` is on (Nitro's own convention)
+	 * @default 'dist', or '.output' with Nitro, unless its preset has a directory of its own ('.vercel/output')
 	 */
 	outDir?: string;
 	/**
@@ -576,7 +576,7 @@ export interface StarsConfig {
 	/**
 	 * Builds the bot with [Nitro](https://nitro.build), for a Node server or any host Nitro has a preset for, the way
 	 * `nitro` does in a Nuxt config. Writing it is enough, `{}` included: the Vite build Nitro runs on comes with it.
-	 * The output goes to `.output/`.
+	 * The output goes to `.output/`, or to the directory the preset has for its host (`.vercel/output`).
 	 */
 	nitro?: StarsNitroConfig;
 	/** Build-default compatibility. Omit for version 5; version 3 is end-of-life and only meant for migrating a standalone tsdown config. */

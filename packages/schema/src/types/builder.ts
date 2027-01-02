@@ -9,6 +9,8 @@ export interface BuildOutcome {
 	durationMs: number;
 	/** A one-line summary, e.g. the first error. */
 	message: string | null;
+	/** What to run or deploy, when the build decides it (a Nitro preset may have a directory of its own). Else `build.output`. */
+	output?: string;
 }
 
 export interface BuilderEvents {

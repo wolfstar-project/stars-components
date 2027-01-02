@@ -49,7 +49,9 @@ export async function runBuild(options: BuildTaskOptions): Promise<void> {
 	}
 	new Locales(config).copy();
 
-	stdout.write(`${colors.dim('stars')} ${colors.green(`built in ${outcome.durationMs}ms`)} → ${displayPath(config.root, config.build.output)}\n`);
+	stdout.write(
+		`${colors.dim('stars')} ${colors.green(`built in ${outcome.durationMs}ms`)} → ${displayPath(config.root, outcome.output ?? config.build.output)}\n`
+	);
 }
 
 export default defineCommand({
