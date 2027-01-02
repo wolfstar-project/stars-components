@@ -40,4 +40,6 @@ export interface BuilderContext {
 	importFromProject<T>(root: string, id: string, hint: string): Promise<T>;
 	/** Create the host's entry transformation for installed plugin registrations. */
 	pluginRegistrations(config: ResolvedStarsConfig): object;
+	/** Create the Vite plugin that injects auto imports, `null` when `imports` is off. A host without it injects none. */
+	autoImports?(config: ResolvedStarsConfig): Promise<object | null>;
 }

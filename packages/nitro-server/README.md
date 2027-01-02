@@ -97,7 +97,8 @@ export async function build(config: ResolvedStarsConfig, context: BuilderContext
 ```
 
 The host supplies `importFromProject` (project-relative dependency loading with diagnostics) and
-`pluginRegistrations` (the entry transform that activates installed plugins). This explicit boundary keeps the
+`pluginRegistrations` (the entry transform that activates installed plugins). The optional `autoImports` creates the
+plugin that injects the auto imports of the project. This explicit boundary keeps the
 integration independent of the CLI and framework runtimes. `watch()` and `close()` implement the shared builder
 lifecycle; `start`, `success`, `failure`, and `log` events expose build status.
 

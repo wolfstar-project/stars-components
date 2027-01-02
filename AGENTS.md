@@ -285,6 +285,9 @@ Applies to any agent running in a cloud VM (Cursor Cloud, Claude Code on the web
   Vite plugin (Nitro v3 requires Vite 8), reusing the project's Vite config and adding a generated server entry that
   wraps the `@wolfstar/http-framework` `Client` in `createFetchHandler` (from `@wolfstar/http-framework/fetch`),
   producing a `.output/` deployable to any Nitro preset instead of a `node:http` process.
+- Auto imports run in the Vite and Nitro builds too (#507): the CLI hands them over as `BuilderContext.autoImports`
+  (`autoImportsPlugin` in `packages/cli/src/utils/framework-auto-imports.ts`, which asks the framework of the project for
+  the plugin with `bundler: 'vite'`), and they stay off with `enableExternalVite`, where `stars` runs no bundler.
 - The top-level `nitro` of `stars.config` (#507) is the way to turn it on: `{}` is enough, and it implies `enableVite` and
   `enableNitro` (both it and `experimental.nitro` is `NITRO_CONFIG_DUPLICATED`). The preset is resolved as Nuxt does,
   `stars build --preset` > `NITRO_PRESET` > `SERVER_PRESET` > `nitro.preset`, else `null`, which lets Nitro detect the

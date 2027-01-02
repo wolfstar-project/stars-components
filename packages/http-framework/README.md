@@ -768,7 +768,7 @@ export default defineConfig({
 
 From version 4 on:
 
-- **Auto imports are on** with the `tsdown` build tool, and the `autoImports()` plugin is wired into the build by
+- **Auto imports are on** with the `tsdown`, Vite and Nitro builds, and the `autoImports()` plugin is wired into the build by
   `stars` itself instead of by the project's own configuration file — the framework's exports and the project's
   `src/lib/**`, `src/utils/**` are usable without an `import` statement, the same way Nuxt's own are.
 - **`tsdown` is configured from `stars.config` alone.** A `tsdown.config.*` (or a `package.json#tsdown` field) raises

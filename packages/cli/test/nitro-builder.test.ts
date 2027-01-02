@@ -120,6 +120,22 @@ describe('NitroBuilder', () => {
 		expect(outcome.message).toBeNull();
 	});
 
+	test('injects the auto imports of the project', async () => {
+		fixture = await createNitroFixture();
+		await mkdir(join(fixture.root, 'src', 'lib'), { recursive: true });
+		await writeFile(join(fixture.root, 'src', 'lib', 'greeting.ts'), "export const greeting: string = 'hello without an import';\n");
+		await writeFile(join(fixture.root, 'src', 'main.ts'), 'export default { fetch: () => new Response(greeting) };\n');
+
+		const config = await loadStarsConfig({ cwd: fixture.root, env: {}, nitroPreset: 'standard' });
+		const outcome = await new NitroBuilder(config).build();
+		expect(outcome.ok, outcome.message ?? '').toBe(true);
+
+		const { default: server } = (await import(pathToFileURL(config.build.output).href)) as {
+			default: { fetch(request: Request): Promise<Response> };
+		};
+		expect(await (await server.fetch(new Request('http://localhost/'))).text()).toBe('hello without an import');
+	});
+
 	test('reports a failed build instead of throwing', async () => {
 		fixture = await createNitroFixture();
 		await writeFile(join(fixture.root, 'src', 'main.ts'), 'this is not valid typescript {{{\n');

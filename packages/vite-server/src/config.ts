@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
 import type { BuilderContext, ResolvedStarsConfig } from '@wolfstar/schema';
-import type { InlineConfig, Plugin, UserConfig } from 'vite';
+import type { InlineConfig, Plugin, PluginOption, UserConfig } from 'vite';
 import { defaultBuilderContext } from './context.js';
 
 export type ViteModule = typeof import('vite');
@@ -55,8 +55,13 @@ export function createViteConfig(config: ResolvedStarsConfig, context: BuilderCo
 		...inline,
 		root: config.root,
 		configFile: config.build.configFile ?? false,
-		plugins: [defaults, context.pluginRegistrations(config) as Plugin, ...toArray(inline.plugins)]
+		plugins: [defaults, context.pluginRegistrations(config) as Plugin, autoImportsPlugin(config, context), ...toArray(inline.plugins)]
 	};
+}
+
+/** Vite awaits a promise in `plugins` and skips `null`, so the configuration stays synchronous. */
+export function autoImportsPlugin(config: ResolvedStarsConfig, context: BuilderContext): PluginOption {
+	return (context.autoImports?.(config) ?? null) as PluginOption;
 }
 
 function outputDefaults(config: ResolvedStarsConfig, unbundle: boolean) {

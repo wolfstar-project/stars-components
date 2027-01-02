@@ -1,5 +1,5 @@
 import { loadStarsConfig } from '@wolfstar/schema';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ViteBuilder } from '../src/builders/vite.js';
 
@@ -53,6 +53,25 @@ describe('ViteBuilder', () => {
 				})
 		);
 		expect(stdout).toContain('bot ready on 3000');
+	});
+
+	test('injects the auto imports of the project', async () => {
+		// Not under `node_modules`, which the transform skips.
+		const directory = join(import.meta.dirname, 'fixtures', 'vite');
+		await mkdir(directory, { recursive: true });
+		const root = await mkdtemp(join(directory, 'run-'));
+		fixture = { root, cleanup: () => rm(root, { recursive: true, force: true }) };
+		await symlink(join(import.meta.dirname, '..', 'node_modules'), join(root, 'node_modules'), 'dir');
+		await mkdir(join(root, 'src', 'lib'), { recursive: true });
+		await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'vite-fixture', type: 'module', main: 'dist/main.js' }));
+		await writeFile(join(root, 'stars.config.mjs'), "export default { build: { tool: 'vite' }, experimental: { enableVite: true } };\n");
+		await writeFile(join(root, 'src', 'lib', 'greeting.ts'), "export const greeting: string = 'hello';\n");
+		await writeFile(join(root, 'src', 'main.ts'), 'console.log(greeting);\n');
+
+		const outcome = await new ViteBuilder(await loadStarsConfig({ cwd: root, env: {} })).build();
+		expect(outcome.ok, outcome.message ?? '').toBe(true);
+		expect(await readFile(join(root, 'dist', 'main.js'), 'utf-8')).toMatch(/import \{ greeting \} from ['"]\.\/lib\/greeting\.js['"]/);
+		expect(await readFile(join(root, '.stars', 'imports.d.ts'), 'utf-8')).toContain('greeting');
 	});
 
 	// Same libuv fs-event limitation as ExternalBuilder's watch test — see the comment there.
