@@ -285,6 +285,12 @@ Applies to any agent running in a cloud VM (Cursor Cloud, Claude Code on the web
   Vite plugin (Nitro v3 requires Vite 8), reusing the project's Vite config and adding a generated server entry that
   wraps the `@wolfstar/http-framework` `Client` in `createFetchHandler` (from `@wolfstar/http-framework/fetch`),
   producing a `.output/` deployable to any Nitro preset instead of a `node:http` process.
+- The top-level `nitro` of `stars.config` (#507) is the way to turn it on: `{}` is enough, and it implies `enableVite` and
+  `enableNitro` (both it and `experimental.nitro` is `NITRO_CONFIG_DUPLICATED`). The preset is resolved as Nuxt does,
+  `stars build --preset` > `NITRO_PRESET` > `SERVER_PRESET` > `nitro.preset`, else `null`, which lets Nitro detect the
+  host (`defaultPreset: 'node-server'`). Nitro only knows a detected preset once it is created, so the entry reads it from
+  the `stars:preset` Nitro module and not from the configuration. `stars dev` always passes `node-server`: the bot runs
+  in a child `node` process there.
 
 <!-- BEGIN:turborepo-agent-rules -->
 

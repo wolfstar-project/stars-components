@@ -19,11 +19,24 @@ export function defineNitroConfig(config: NitroConfig): NitroConfig {
 }
 
 export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
-	const raw = config.experimental.nitro as NitroConfig;
+	const { preset, ...raw } = config.experimental.nitro as Omit<NitroConfig, 'preset'> & { preset: string | null };
+	// Known once Nitro is created, when it detected the host:
+	let resolvedPreset: string | undefined;
 	const options: NitroConfig = {
 		...raw,
 		rootDir: config.root,
-		preset: config.experimental.nitro.preset,
+		...(preset === null ? {} : { preset: preset as NitroConfig['preset'] }),
+		// Nitro would pick the runtime that builds otherwise, and `stars build` may run on Bun:
+		defaultPreset: raw.defaultPreset ?? 'node-server',
+		modules: [
+			...(raw.modules ?? []),
+			{
+				name: 'stars:preset',
+				setup(nitro) {
+					resolvedPreset = nitro.options.preset;
+				}
+			}
+		],
 		output: { ...raw.output, dir: config.build.outDir },
 		serverEntry: NITRO_ENTRY_ID,
 		// A Stars app has no HTML renderer, so Nitro's default content negotiation (which favors
@@ -31,8 +44,8 @@ export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
 		errorHandler: raw.errorHandler ?? NITRO_ERROR_HANDLER_ID,
 		virtual: {
 			...raw.virtual,
-			// Read when Nitro asks for it, after `configureNitro` may have changed the preset:
-			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry, { startOnRequest: isCloudflarePreset(options.preset) }),
+			// Read when Nitro asks for it: by then it resolved the preset, which `configureNitro` may have changed.
+			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry, { startOnRequest: isCloudflarePreset(resolvedPreset ?? options.preset) }),
 			[NITRO_PIECES_ID]: () => createNitroPieces(config),
 			[NITRO_ERROR_HANDLER_ID]: () =>
 				[

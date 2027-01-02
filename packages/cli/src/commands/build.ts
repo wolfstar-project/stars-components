@@ -11,12 +11,17 @@ import { prepareProject, reportWarnings } from './_shared.js';
 
 export interface BuildTaskOptions extends ProjectArgs {
 	stdout?: NodeJS.WritableStream;
+	/** `--preset`, the Nitro preset to build for. */
+	preset?: string;
 }
 
 export async function runBuild(options: BuildTaskOptions): Promise<void> {
 	const stdout = options.stdout ?? process.stdout;
 	const colors = createColors({ useColor: shouldUseColor() });
-	const { config: resolved, hooks } = await loadProject({ cwd: resolveCwd(options), configFile: options.config });
+	const { config: resolved, hooks } = await loadProject({ cwd: resolveCwd(options), configFile: options.config, nitroPreset: options.preset });
+	if (options.preset !== undefined && !resolved.experimental.enableNitro) {
+		throw cliDiagnostics.PRESET_REQUIRES_NITRO({ preset: options.preset });
+	}
 	await reportWarnings(resolved, (text) => process.stderr.write(`${text}\n`));
 
 	if (resolved.build.tool === 'none') {
@@ -52,8 +57,14 @@ export default defineCommand({
 		name: 'build',
 		description: 'Build the project once with the configured build tool'
 	},
-	args: { ...projectArgs },
+	args: {
+		...projectArgs,
+		preset: {
+			type: 'string',
+			description: 'The Nitro preset to build for (e.g. cloudflare-module). Wins over NITRO_PRESET and `nitro.preset`'
+		}
+	},
 	async run({ args }) {
-		await runBuild({ config: args.config, cwd: args.cwd });
+		await runBuild({ config: args.config, cwd: args.cwd, preset: args.preset });
 	}
 });

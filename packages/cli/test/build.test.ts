@@ -31,6 +31,12 @@ describe('runBuild', () => {
 		await expect(readFile(join(fixture.root, '.stars/tsconfig.app.json'), 'utf-8')).resolves.toContain('compilerOptions');
 	});
 
+	test('refuses a preset for a project that does not build with Nitro', async () => {
+		await expect(runBuild({ cwd: fixture.root, stdout: new PassThrough(), preset: 'bun' })).rejects.toMatchObject({
+			code: 'PRESET_REQUIRES_NITRO'
+		});
+	});
+
 	test('runs the hooks in the same order as stars dev', async () => {
 		const hooks = ['config:resolved', 'env:options', 'builder:created', 'prepare:before', 'prepare:done', 'build:before', 'build:done'];
 		const project = await createFixture({

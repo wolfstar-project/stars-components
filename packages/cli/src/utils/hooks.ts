@@ -30,7 +30,13 @@ export function createStarsHooks(config: ResolvedStarsConfig): StarsHookable {
 export async function loadProject(options: LoadStarsConfigOptions): Promise<{ config: ResolvedStarsConfig; hooks: StarsHookable }> {
 	const cwd = options.cwd ?? process.cwd();
 	const loaded = await loadConfigFile({ cwd, configFile: options.configFile });
-	const source: ResolveConfigOptions = { cwd, configFile: loaded.configFile, config: loaded.config, env: options.env };
+	const source: ResolveConfigOptions = {
+		cwd,
+		configFile: loaded.configFile,
+		config: loaded.config,
+		env: options.env,
+		nitroPreset: options.nitroPreset
+	};
 	const resolved = resolveStarsConfig(source);
 	const hooks = createStarsHooks(resolved);
 	// Modules install before `config:resolved`, so that hook already sees what they contributed.

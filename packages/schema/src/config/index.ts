@@ -14,6 +14,8 @@ export interface LoadStarsConfigOptions {
 	 * @default process.env
 	 */
 	env?: NodeJS.ProcessEnv;
+	/** The Nitro preset to build for, whatever the environment and the configuration say. */
+	nitroPreset?: string;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface LoadStarsConfigOptions {
 export async function loadStarsConfig(options: LoadStarsConfigOptions = {}): Promise<ResolvedStarsConfig> {
 	const cwd = options.cwd ?? process.cwd();
 	const loaded = await loadConfigFile({ cwd, configFile: options.configFile });
-	return resolveStarsConfig({ cwd, configFile: loaded.configFile, config: loaded.config, env: options.env });
+	return resolveStarsConfig({ cwd, configFile: loaded.configFile, config: loaded.config, env: options.env, nitroPreset: options.nitroPreset });
 }
 
 export { CONFIG_EXTENSIONS, CONFIG_FILE_NAMES, discoverConfigFile, loadConfigFile } from './load.js';

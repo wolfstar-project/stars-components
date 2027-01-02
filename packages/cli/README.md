@@ -77,7 +77,7 @@ console.log(config.entry, config.build.output);
 
 ```sh
 stars dev [--no-tui] [--style <nuxt-style|dashboard|none>] [--port|-p <port>] [--host [<address>]] [--port-conflict <prompt|next|error|continue>] [--tunnel|--no-tunnel] [--no-mouse] [--layout <auto|dashboard|panel>] [--channel <name>] [--level <level>] [--theme <name>] [--config <file>] [--cwd <dir>]
-stars build [--config <file>] [--cwd <dir>]
+stars build [--config <file>] [--cwd <dir>] [--preset <name>]
 stars info [--json] [--config <file>] [--cwd <dir>]
 stars codegen [--only <i18n|commands>] [--check] [--json] [--config <file>] [--cwd <dir>]
 stars prepare [--check] [--json] [--config <file>] [--cwd <dir>]
@@ -551,13 +551,35 @@ reference.
 `experimental` in `stars.config.*` turns on work that is still landing (see the
 [framework README](../http-framework#experimental-flags) for the full reference):
 
-| Flag                 | What it changes                                                                                                           |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `enableVite`         | Builds through the project's own `vite` (and allows `build.tool: 'vite'`) instead of `tsdown`                             |
-| `enableExternalVite` | The project runs Vite itself; `stars dev` only watches the build output and restarts the bot                              |
-| `enableNitro`        | Builds through [Nitro](https://nitro.build) (itself a Vite plugin) instead of `node:http`, deployable to any Nitro preset |
+| Flag                 | What it changes                                                                                                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enableVite`         | Builds through the project's own `vite` (and allows `build.tool: 'vite'`) instead of `tsdown`                                                                                    |
+| `enableExternalVite` | The project runs Vite itself; `stars dev` only watches the build output and restarts the bot                                                                                     |
+| `enableNitro`        | Builds through [Nitro](https://nitro.build) (itself a Vite plugin) instead of `node:http`, deployable to any Nitro preset. The top-level [`nitro`](#nitro) turns it on by itself |
 
 `stars info` prints which flags are on.
+
+### Nitro
+
+A top-level `nitro` in `stars.config.*` builds the bot with [Nitro](https://nitro.build), for a Node server or a
+serverless host. It needs no flag, and takes any Nitro option:
+
+```typescript
+export default defineConfig({
+	nitro: {}
+});
+```
+
+The [preset](https://nitro.build/deploy) says which host the build is for. The first of these wins:
+
+1. `stars build --preset cloudflare-module`
+2. `NITRO_PRESET`, then `SERVER_PRESET`
+3. `nitro.preset`
+4. the host Nitro detects in its own builds (Vercel, Netlify, Cloudflare and others)
+5. `node-server`
+
+`stars dev` always runs the bot on Node, whatever the preset. `experimental.enableNitro` with `experimental.nitro` still
+works, but not next to the top-level `nitro`.
 
 ### Exit codes
 

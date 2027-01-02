@@ -20,6 +20,7 @@ export const BUILT_IN_CONFIG_KEYS = [
 	'hooks',
 	'modules',
 	'experimental',
+	'nitro',
 	'future',
 	'vite',
 	'tsdown'

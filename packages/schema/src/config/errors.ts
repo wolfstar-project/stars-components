@@ -99,6 +99,10 @@ export const configDiagnostics = defineDiagnostics({
 			why: (p: { path: string; requires: string; drop: string }) => `\`${p.path}\` needs \`${p.requires}\``,
 			fix: (p: { path: string; requires: string; drop: string }) => `Set \`${p.requires}\` to true as well, or drop \`${p.drop}\`.`
 		},
+		NITRO_CONFIG_DUPLICATED: {
+			why: (_p: {}) => '`nitro` and `experimental.nitro` are both set',
+			fix: (_p: {}) => 'Move the options to the top-level `nitro`, and drop `enableNitro` and `nitro` from `experimental`.'
+		},
 		IMPORTS_REQUIRE_TSDOWN: {
 			why: (_p: {}) => '`imports` requires the `tsdown` build tool',
 			fix: (_p: {}) => "Set `build.tool` to 'tsdown', or remove `imports`/set it to `false`."

@@ -341,7 +341,7 @@ describe('stars.config', () => {
 			enableVite: false,
 			enableExternalVite: false,
 			enableNitro: false,
-			nitro: { preset: 'node-server' }
+			nitro: { preset: null }
 		});
 	});
 
@@ -372,6 +372,39 @@ describe('stars.config', () => {
 		expect(config.build.outDir).toBe(join(fixture.root, '.output'));
 		expect(config.build.output).toBe(join(fixture.root, '.output', 'server', 'index.mjs'));
 		expect(config.experimental.nitro.preset).toBe('cloudflare-module');
+	});
+
+	test('a top-level `nitro` turns on the Nitro build, and Vite with it', async () => {
+		fixture = await createFixture({
+			'src/main.ts': '',
+			'tsconfig.json': '{}',
+			'stars.config.mjs': "export default { nitro: { routeRules: { '/api/**': { cors: true } } } };"
+		});
+		const config = await loadStarsConfig({ cwd: fixture.root, env: {} });
+		expect(config.experimental).toEqual({
+			enableVite: true,
+			enableExternalVite: false,
+			enableNitro: true,
+			nitro: { preset: null, routeRules: { '/api/**': { cors: true } } }
+		});
+		expect(config.build.tool).toBe('vite');
+		expect(config.build.output).toBe(join(fixture.root, '.output', 'server', 'index.mjs'));
+	});
+
+	test('resolves the Nitro preset from the host, then the environment, then the configuration', async () => {
+		fixture = await createFixture({
+			'src/main.ts': '',
+			'tsconfig.json': '{}',
+			'stars.config.mjs': "export default { nitro: { preset: 'bun' } };"
+		});
+		const preset = async (env: NodeJS.ProcessEnv, nitroPreset?: string) =>
+			(await loadStarsConfig({ cwd: fixture.root, env, nitroPreset })).experimental.nitro.preset;
+
+		expect(await preset({})).toBe('bun');
+		expect(await preset({ NITRO_PRESET: '', SERVER_PRESET: '' })).toBe('bun');
+		expect(await preset({ SERVER_PRESET: 'vercel' })).toBe('vercel');
+		expect(await preset({ SERVER_PRESET: 'vercel', NITRO_PRESET: 'netlify' })).toBe('netlify');
+		expect(await preset({ NITRO_PRESET: 'netlify' }, 'cloudflare-module')).toBe('cloudflare-module');
 	});
 
 	test('passes `vite`/`tsdown` through as plain objects', async () => {
@@ -671,6 +704,12 @@ describe('stars.config', () => {
 			expect((await expectConfigError("export default { experimental: { enableVite: true, nitro: { preset: 'bun' } } };")).message).toContain(
 				'experimental.nitro'
 			);
+		});
+
+		test('rejects a `nitro` that is no object, or written in both places', async () => {
+			expect((await expectConfigError("export default { nitro: 'bun' };")).code).toBe('INVALID_TYPE');
+			const error = await expectConfigError('export default { nitro: {}, experimental: { enableVite: true, enableNitro: true, nitro: {} } };');
+			expect(error.code).toBe('NITRO_CONFIG_DUPLICATED');
 		});
 
 		test('rejects an unknown compatibility version and unknown `future` options', async () => {

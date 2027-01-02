@@ -67,7 +67,13 @@ export async function runDev(options: DevTaskOptions): Promise<void> {
 
 	// Dev mode applies to config evaluation, build plugins, and the supervised application — not only the child.
 	process.env.NODE_ENV = 'development';
-	const project = await loadProject({ cwd: resolveCwd(options), configFile: options.config, env: { ...process.env, NODE_ENV: 'development' } });
+	const project = await loadProject({
+		cwd: resolveCwd(options),
+		configFile: options.config,
+		env: { ...process.env, NODE_ENV: 'development' },
+		// The bot runs in a child `node` process, so the preset of the host it is deployed to is for `stars build`.
+		nitroPreset: 'node-server'
+	});
 	const hooks = project.hooks;
 	// `env:options` first: it may pick env files with another `HTTP_PORT`, which `dev.url` is derived from.
 	const initialConfig = await resolveDevConfig(withProjectEnv(await applyEnvOptions(project.config, hooks)));

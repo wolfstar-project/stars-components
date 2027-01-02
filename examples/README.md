@@ -25,7 +25,7 @@ does not apply the legacy decorator transform. JavaScript (ESM) examples use the
 | [`with-cache`](./with-cache)                   | TypeScript       | `@wolfstar/plugin-cache`: Redis cache (compression, TTL), `get`/`fetch`   |
 | [`with-sharder`](./with-sharder)               | TypeScript       | `@wolfstar/plugin-sharder`: shards across cluster workers, requests       |
 | [`with-vite`](./with-vite)                     | TypeScript       | `experimental.enableVite`: Vite build, `vite` block in `stars.config`     |
-| [`with-nitro`](./with-nitro)                   | TypeScript       | `experimental.enableNitro`: Nitro server entry, `Client#fetch`            |
+| [`with-nitro`](./with-nitro)                   | TypeScript       | `nitro`: Nitro server entry, `Client#fetch`                               |
 
 ## Canonical layout
 

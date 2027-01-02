@@ -89,6 +89,7 @@ describe('stars.config modules', () => {
 				'hooks',
 				'modules',
 				'experimental',
+				'nitro',
 				'future',
 				'vite',
 				'tsdown'

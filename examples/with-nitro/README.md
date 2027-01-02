@@ -1,12 +1,10 @@
 # with-nitro
 
-An HTTP bot built and served by **Nitro**, through the `stars` CLI's experimental `experimental.enableNitro` flag
-(`@wolfstar/http-framework` v5).
+An HTTP bot built and served by **Nitro**, turned on by the `nitro` key of the `stars` CLI's configuration.
 
 ## What it shows
 
-- [`stars.config.ts`](./stars.config.ts) — `experimental.enableVite` + `experimental.enableNitro`, and the Nitro
-  `preset` the output targets
+- [`stars.config.ts`](./stars.config.ts) — `nitro: {}`, which is all it takes
 - [`src/main.ts`](./src/main.ts) — the entry calls `client.listen()` as on `node:http`. Under Nitro it binds no port:
   the generated server entry takes the client and forwards every request to `client.fetch(request)`, the Fetch-based
   counterpart of `listen()`. An entry that default-exports the loaded `Client` instead still works
@@ -22,5 +20,14 @@ pnpm --filter with-nitro build
 pnpm --filter with-nitro start   # node .output/server/index.mjs
 ```
 
-Switch `experimental.nitro.preset` to deploy the same bot to a serverless or edge platform; `client.fetch()` also
-works directly with `Bun.serve`, `Deno.serve`, or a Worker's `fetch` handler without Nitro.
+## Deploy
+
+The same bot builds for a serverless or edge platform with that platform's
+[preset](https://nitro.build/deploy), and no change to its code:
+
+```bash
+pnpm exec stars build --preset cloudflare-module
+```
+
+`NITRO_PRESET` and `nitro.preset` do the same. With none of them, Nitro detects the host in its own builds (Vercel,
+Netlify, Cloudflare and others), and makes a Node server elsewhere. `client.fetch()` also works directly with `Bun.serve`, `Deno.serve`, or a Worker's `fetch` handler without Nitro.
