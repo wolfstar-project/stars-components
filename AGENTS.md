@@ -275,6 +275,8 @@ Applies to any agent running in a cloud VM (Cursor Cloud, Claude Code on the web
 
 ## Server integration packages
 
+- `@wolfstar/cloudflare` is a module (`configKey: 'cloudflare'`) that only writes `wrangler` options, a virtual module and a Nitro
+  plugin through `nitro:config`. What every Cloudflare build needs (`loadOnRequest`, the empty modules) is in `@wolfstar/nitro-server`.
 - `@wolfstar/vite-server` and `@wolfstar/nitro-server` own the optional Vite/Nitro builders. They depend on the
   shared `Builder`/`BuilderContext` contract in `@wolfstar/schema`, never on `@wolfstar/cli` or the framework.
 - The CLI's builder adapters supply project-relative loading and plugin registration. Keep optional integrations
