@@ -12,6 +12,7 @@ import {
 	toArray,
 	type ViteModule
 } from '@wolfstar/vite-server/internal';
+import { configureCloudflare, isCloudflarePreset } from './cloudflare.js';
 
 export const NITRO_ENTRY_ID = '#stars/nitro-entry';
 export const NITRO_PIECES_ID = '#stars/nitro-pieces';
@@ -46,6 +47,7 @@ export function createNitroConfig(config: ResolvedStarsConfig, hooks: Pick<Nitro
 				name: 'stars:preset',
 				setup(nitro) {
 					resolved = nitro.options;
+					configureCloudflare(nitro.options, config.cloudflare);
 					return hooks.initNitro?.(nitro);
 				}
 			}
@@ -90,10 +92,6 @@ function outputOf(config: ResolvedStarsConfig, { dir: _dir, ...output }: NonNull
 
 /** The name of the instance of Nitro's `$DurableObject` class that runs the client, the one Nitro uses for WebSockets. */
 const DURABLE_INSTANCE = 'server';
-
-function isCloudflarePreset(preset: string | undefined): boolean {
-	return /^cloudflare[-_]/.test(preset ?? '');
-}
 
 /**
  * Whether the project is only loaded by a request. With a Durable Object, the Worker in front forwards every request and

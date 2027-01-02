@@ -712,6 +712,26 @@ describe('stars.config', () => {
 			expect(error.code).toBe('NITRO_CONFIG_DUPLICATED');
 		});
 
+		test('reads `cloudflare`, which needs Nitro', async () => {
+			const load = async (content: string) => {
+				fixture = await createFixture({ 'src/main.js': '', 'stars.config.mjs': content });
+				const { cloudflare } = await loadStarsConfig({ cwd: fixture.root, env: {} });
+				await fixture.cleanup();
+				return cloudflare;
+			};
+			expect(await load('export default { nitro: {} };')).toEqual({ durableObject: false, hyperdrive: {} });
+			expect(await load("export default { nitro: {}, cloudflare: { durableObject: true, hyperdrive: { DATABASE_URL: 'id' } } };")).toEqual({
+				durableObject: true,
+				hyperdrive: { DATABASE_URL: 'id' }
+			});
+
+			expect((await expectConfigError('export default { cloudflare: {} };')).code).toBe('CLOUDFLARE_OPTIONS_REQUIRE_NITRO');
+			expect((await expectConfigError('export default { nitro: {}, cloudflare: { durableObjects: true } };')).code).toBe('UNKNOWN_OPTION');
+			expect((await expectConfigError('export default { nitro: {}, cloudflare: { hyperdrive: { DATABASE_URL: 1 } } };')).code).toBe(
+				'INVALID_TYPE'
+			);
+		});
+
 		test('rejects an unknown compatibility version and unknown `future` options', async () => {
 			const error = await expectConfigError('export default { future: { compatibilityVersion: 8 } };');
 			expect(error.code).toBe('INVALID_COMPATIBILITY_VERSION');

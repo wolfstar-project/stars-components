@@ -7,9 +7,6 @@
 - name: packages:env-utilities
   color: '1d76db'
   description: Changes in env-utilities
-- name: packages:cloudflare
-  color: '1d76db'
-  description: Changes in cloudflare
 - name: packages:experiments
   color: '1d76db'
   description: Changes in experiments

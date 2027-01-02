@@ -566,8 +566,7 @@ ${START}`;
 		async (_name, durableObject) => {
 			const entry = `globalThis.__database = process.env.STARS_E2E_DATABASE;\n${START}`;
 			const options = { durableObject, hyperdrive: { STARS_E2E_DATABASE: 'hyperdrive-id' } };
-			const module = join(import.meta.dirname, '../../cloudflare/src/module.ts');
-			const worker = await buildWorker(entry, {}, `modules: [${JSON.stringify(module)}], cloudflare: ${JSON.stringify(options)},`);
+			const worker = await buildWorker(entry, {}, `cloudflare: ${JSON.stringify(options)},`);
 			const loaded = globalThis as { __database?: string };
 			vi.stubEnv('STARS_E2E_DATABASE', undefined);
 			try {

@@ -75,6 +75,7 @@ export type {
 	ResolvedDevLogsConfig,
 	ResolvedExperimentalConfig,
 	ResolvedFutureConfig,
+	ResolvedCloudflareConfig,
 	ResolvedNitroConfig,
 	ResolvedI18nCodegenConfig,
 	ResolvedImportsConfig,

@@ -581,6 +581,9 @@ The [preset](https://nitro.build/deploy) says which host the build is for. The f
 The output goes to `.output/`, or to the directory the host deploys when the preset has one (`.vercel/output`,
 `.netlify`). `build.outDir` takes its place.
 
+For Cloudflare Workers, `cloudflare: { durableObject: true, hyperdrive: { DATABASE_URL: '<id>' } }` runs the client in a
+Durable Object and connects Hyperdrive. See [`@wolfstar/nitro-server`](../nitro-server#cloudflare-workers).
+
 `stars dev` always runs the bot on Node, whatever the preset. `experimental.enableNitro` with `experimental.nitro` still
 works, but not next to the top-level `nitro`.
 
