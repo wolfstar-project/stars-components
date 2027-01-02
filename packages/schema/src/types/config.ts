@@ -438,6 +438,25 @@ export interface StarsNitroConfig {
 }
 
 /**
+ * What a bot needs on Cloudflare Workers, written under the top-level {@link StarsConfig.cloudflare}, in place of the
+ * `wrangler` options of Nitro. Only a build with a `cloudflare-*` preset reads it: `stars dev` and the other presets do not.
+ */
+export interface StarsCloudflareConfig {
+	/**
+	 * Runs the client in a Durable Object, which keeps its connections (Redis, PostgreSQL) from a request to the next and
+	 * finishes what a command does after its reply. The Worker in front only forwards, and never loads the project.
+	 * @default false
+	 */
+	durableObject?: boolean;
+	/**
+	 * The ID of the Hyperdrive behind each environment variable: `{ DATABASE_URL: '<id>' }`. The variable is set from the
+	 * binding before the project is loaded, so the code that reads it is the same as on a server.
+	 * @default {}
+	 */
+	hyperdrive?: Readonly<Record<string, string>>;
+}
+
+/**
  * Opt-in flags for work that is still landing, in the shape Nuxt's own `experimental` block has: every flag is a
  * boolean, defaults to `false`, and is documented with what it changes and what it still needs. A flag stays here
  * until the behaviour it guards is the default (or is dropped), so enabling one is a statement that breakage is
@@ -582,6 +601,8 @@ export interface StarsConfig {
 	 * The output goes to `.output/`, or to the directory the preset has for its host (`.vercel/output`).
 	 */
 	nitro?: StarsNitroConfig;
+	/** The Durable Object and the Hyperdrives of a build for Cloudflare Workers. Needs {@link StarsConfig.nitro}. */
+	cloudflare?: StarsCloudflareConfig;
 	/** Build-default compatibility. Omit for version 5; version 3 is end-of-life and only meant for migrating a standalone tsdown config. */
 	future?: StarsFutureConfig;
 	/**

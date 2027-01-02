@@ -61,11 +61,15 @@ interface NitroFixture {
 	cleanup(): Promise<void>;
 }
 
+type Project = Awaited<ReturnType<typeof loadProject>>;
+
 interface FixtureOptions {
 	/** Top-level `stars.config` keys, as source, added next to `build`, `experimental` and `vite`. */
 	config?: string;
 	/** `experimental.nitro.preset`. */
 	preset?: string;
+	/** `experimental.nitro.cloudflare.wrangler`. */
+	wrangler?: object;
 	dependencies?: Record<string, string>;
 	files?: Record<string, string>;
 }
@@ -90,11 +94,11 @@ async function createFixture(options: FixtureOptions = {}): Promise<NitroFixture
 	const alias = Object.entries(SOURCES)
 		.map(([name, path]) => `{ find: new RegExp(${JSON.stringify(`^${name}$`)}), replacement: ${JSON.stringify(path)} }`)
 		.join(', ');
-	const preset = options.preset ?? 'node-server';
+	const nitro = { preset: options.preset ?? 'node-server', cloudflare: { wrangler: options.wrangler ?? {} } };
 	await fixture.write('package.json', JSON.stringify({ name: 'nitro-e2e', type: 'module', dependencies: options.dependencies ?? {} }));
 	await fixture.write(
 		'stars.config.mjs',
-		`export default { ${options.config ?? ''} build: { tool: 'vite' }, experimental: { enableVite: true, enableNitro: true, nitro: { preset: ${JSON.stringify(preset)} } }, vite: { resolve: { alias: [${alias}] }, plugins: [${SOURCES_SIDE_EFFECTS}] } };\n`
+		`export default { ${options.config ?? ''} build: { tool: 'vite' }, experimental: { enableVite: true, enableNitro: true, nitro: ${JSON.stringify(nitro)} }, vite: { resolve: { alias: [${alias}] }, plugins: [${SOURCES_SIDE_EFFECTS}] } };\n`
 	);
 	await mkdir(join(root, 'src', 'commands'), { recursive: true });
 	await copyFile(join(EXAMPLE, 'src', 'commands', 'ping.ts'), join(root, 'src', 'commands', 'ping.ts'));
@@ -107,9 +111,9 @@ async function createFixture(options: FixtureOptions = {}): Promise<NitroFixture
  * Nitro's Vite plugin loads the project's `.env` files into `process.env` while it builds. The environment is put back
  * afterwards, so a fixture's variables never reach the tests that run later in this worker.
  */
-async function build(config: Awaited<ReturnType<typeof loadProject>>['config']): Promise<void> {
+async function build(config: Project['config'], hooks?: Project['hooks']): Promise<void> {
 	const environment = { ...process.env };
-	const builder = new NitroBuilder(config);
+	const builder = new NitroBuilder(config, hooks);
 	const logs: string[] = [];
 	builder.on('log', (level, text) => logs.push(`${level}: ${text}`));
 	try {
@@ -442,13 +446,13 @@ export default async function start() {
 		vi.unstubAllEnvs();
 	});
 
-	async function buildWorker(): Promise<Handler> {
-		fixture = await createFixture({ preset: 'cloudflare-module', files: { 'src/main.ts': START } });
-		const { config } = await loadProject({ cwd: fixture.root, env: {} });
-		await build(config);
+	async function buildWorker(entry = START, wrangler = {}, config = ''): Promise<Handler> {
+		fixture = await createFixture({ preset: 'cloudflare-module', wrangler, config, files: { 'src/main.ts': entry } });
+		const { config: resolved, hooks } = await loadProject({ cwd: fixture.root, env: {} });
+		await build(resolved, hooks);
 		for (const [name, value] of Object.entries({ ...DISCORD_ENV, HTTP_POST_PATH: '/' })) vi.stubEnv(name, value);
 		vi.doMock('cloudflare:workers', () => ({ env: {}, DurableObject: class {} }));
-		return ((await import(pathToFileURL(config.build.output).href)) as { default: Handler }).default;
+		return ((await import(pathToFileURL(resolved.build.output).href)) as { default: Handler }).default;
 	}
 
 	test('starts the client at startup in a preset that keeps a server running', async () => {
@@ -531,6 +535,52 @@ setTimeout(() => globalThis.__starts === 1 || process.exit(1), 50);
 		expect(names).toEqual(['server']);
 		expect(state.__starts).toBe(1);
 	}, 60_000);
+
+	test('only loads the project in the Durable Object when the configuration declares its binding', async () => {
+		// The two modules no Worker can run are not installed, so the build fails on them unless it replaces them:
+		const entry = `import 'varlock/auto-load';
+import 'zlib-sync';
+globalThis.__loads = (globalThis.__loads ?? 0) + 1;
+${START}`;
+		const binding = { name: '$DurableObject', class_name: '$DurableObject' };
+		const worker = await buildWorker(entry, { durable_objects: { bindings: [binding] } });
+		const loaded = globalThis as { __loads?: number };
+		try {
+			const inFront = { $DurableObject: { idFromName: (name: string) => name, get: () => ({ fetch: () => new Response('forwarded') }) } };
+			expect(await (await worker.fetch(signed(PING), inFront, context)).text()).toBe('forwarded');
+			expect(loaded.__loads).toBeUndefined();
+
+			const response = await worker.fetch(signed(PING), inFront, { ...context, storage: {} });
+			expect(await response.json()).toEqual({ type: 1 });
+			expect([loaded.__loads, state.__starts]).toEqual([1, 1]);
+		} finally {
+			delete loaded.__loads;
+		}
+	}, 60_000);
+
+	test.each([
+		['the Worker', false],
+		['the Durable Object', true]
+	])(
+		'sets the variable of a Hyperdrive before the project is loaded in %s',
+		async (_name, durableObject) => {
+			const entry = `globalThis.__database = process.env.STARS_E2E_DATABASE;\n${START}`;
+			const options = { durableObject, hyperdrive: { STARS_E2E_DATABASE: 'hyperdrive-id' } };
+			const worker = await buildWorker(entry, {}, `cloudflare: ${JSON.stringify(options)},`);
+			const loaded = globalThis as { __database?: string };
+			vi.stubEnv('STARS_E2E_DATABASE', undefined);
+			try {
+				const env = { HYPERDRIVE_STARS_E2E_DATABASE: { connectionString: 'postgres://hyperdrive' } };
+				const response = await worker.fetch(signed(PING), env, durableObject ? { ...context, storage: {} } : context);
+
+				expect(await response.json()).toEqual({ type: 1 });
+				expect(loaded.__database).toBe('postgres://hyperdrive');
+			} finally {
+				delete loaded.__database;
+			}
+		},
+		60_000
+	);
 });
 
 describe('stars.config registrations in a Nitro build', () => {

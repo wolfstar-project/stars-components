@@ -99,6 +99,10 @@ export const configDiagnostics = defineDiagnostics({
 			why: (p: { path: string; requires: string; drop: string }) => `\`${p.path}\` needs \`${p.requires}\``,
 			fix: (p: { path: string; requires: string; drop: string }) => `Set \`${p.requires}\` to true as well, or drop \`${p.drop}\`.`
 		},
+		CLOUDFLARE_OPTIONS_REQUIRE_NITRO: {
+			why: (_p: {}) => '`cloudflare` is set, but the project is not built with Nitro',
+			fix: (_p: {}) => "Add `nitro: { preset: 'cloudflare-module' }`, or drop `cloudflare`."
+		},
 		NITRO_CONFIG_DUPLICATED: {
 			why: (_p: {}) => '`nitro` and `experimental.nitro` are both set',
 			fix: (_p: {}) => 'Move the options to the top-level `nitro`, and drop `enableNitro` and `nitro` from `experimental`.'

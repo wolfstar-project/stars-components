@@ -280,6 +280,8 @@ Applies to any agent running in a cloud VM (Cursor Cloud, Claude Code on the web
 - The CLI's builder adapters supply project-relative loading and plugin registration. Keep optional integrations
   lazy-loaded by the builder factory; Vite and Nitro themselves are resolved from the consuming project.
 - CLI integration tests alias both packages to source so CI can run tests before a build.
+- The top-level `cloudflare` (`durableObject`, `hyperdrive`) of `stars.config` is applied by `configureCloudflare`
+  (`packages/nitro-server/src/cloudflare.ts`) from a Nitro module, once the preset is known, so other presets never get it.
 - `experimental.enableNitro` is implemented (`packages/cli/src/builders/nitro.ts`), no longer an
   `EXPERIMENT_UNAVAILABLE` refusal — it wires a `NitroBuilder` into `stars dev`/`stars build` on top of Nitro v3's own
   Vite plugin (Nitro v3 requires Vite 8), reusing the project's Vite config and adding a generated server entry that

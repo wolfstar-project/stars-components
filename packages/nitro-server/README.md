@@ -60,27 +60,58 @@ export default async function start() {
 }
 ```
 
-Run the client in a Durable Object. Nitro exports the class, and declaring its binding is enough: the Worker then
-forwards every request to one instance.
+Two options of `stars.config` replace the `wrangler` ones. The other presets and `stars dev` ignore them, so the same
+project still runs on a server:
 
 ```typescript
 export default defineConfig({
-	nitro: {
-		preset: 'cloudflare-module',
-		cloudflare: {
-			wrangler: {
-				durable_objects: { bindings: [{ name: '$DurableObject', class_name: '$DurableObject' }] },
-				migrations: [{ tag: 'v1', new_sqlite_classes: ['$DurableObject'] }]
-			}
-		}
+	nitro: { preset: 'cloudflare-module' },
+	cloudflare: {
+		durableObject: true,
+		hyperdrive: { DATABASE_URL: '<hyperdrive id>' }
 	}
 });
 ```
 
-Without the binding the client runs in the Worker, which has two limits:
+Then build and deploy:
+
+```bash
+pnpm stars build
+pnpm exec wrangler deploy -c .output/server/wrangler.json
+```
+
+### `cloudflare.durableObject`
+
+Without it the client runs in the Worker, which has two limits:
 
 - What a command does after its reply may be cancelled.
 - A connection opened by one request (Redis, PostgreSQL) cannot be used by another.
+
+With it the client runs in a Durable Object, and the Worker forwards every request to one instance. The build declares the
+binding and the migration of the class Nitro exports.
+
+If `nitro.cloudflare.wrangler.migrations` has migrations of your own, one of them must create `$DurableObject`, and the
+build adds none. Cloudflare skips a migration that is placed before the last one it applied, so the order matters:
+
+- If you turn `durableObject` on for a Worker that has migrations, add `{ tag: 'stars-v1', new_sqlite_classes: ['$DurableObject'] }` last.
+- If you add your first migration to a Worker that has `durableObject`, put that same entry first.
+
+### `cloudflare.hyperdrive`
+
+Hyperdrive keeps the connections to your database close to it. The build declares a binding named
+`HYPERDRIVE_<variable>`. It sets the variable before your project is loaded, so your code reads `process.env.DATABASE_URL`
+as on a server.
+
+With `wrangler dev`, give the address of the local database in
+`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_DATABASE_URL`.
+
+### What the build changes
+
+With a Durable Object or a Hyperdrive in the `wrangler` options, the entry is loaded with the first request. An entry that
+fails to load is then a 503 with the error in the logs, and not a deploy that is refused.
+
+`varlock/auto-load` and `zlib-sync` are empty modules in a build for Cloudflare. The first runs a CLI, and the variables
+and secrets of a Worker are in `process.env` already. The second is an optional native module.
 
 The modules the entry imports, and the pieces, must do no I/O and start no timer when they are evaluated. Move that work
 into the function. The gateway connection, the sharder and the scheduled tasks still need a process that stays alive.

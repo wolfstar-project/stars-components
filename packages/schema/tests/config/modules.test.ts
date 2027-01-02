@@ -90,6 +90,7 @@ describe('stars.config modules', () => {
 				'modules',
 				'experimental',
 				'nitro',
+				'cloudflare',
 				'future',
 				'vite',
 				'tsdown'
