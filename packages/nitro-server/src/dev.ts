@@ -1,7 +1,7 @@
 import type { BuilderContext, ResolvedStarsConfig } from '@wolfstar/schema';
 import type { Nitro } from 'nitro/types';
 import type { InlineConfig, PluginOption, UserConfig, ViteDevServer } from 'vite';
-import { autoImportsPlugin, defaultBuilderContext, toArray, type ViteModule } from '@wolfstar/vite-server/internal';
+import { autoImportsPlugin, copyOptions, defaultBuilderContext, toArray, type ViteModule } from '@wolfstar/vite-server/internal';
 import { createNitroConfig, type NitroHooks, type NitroViteModule } from './config.js';
 
 export type NitroBuilderModule = typeof import('nitro/builder');
@@ -39,7 +39,7 @@ export async function createNitroServer(
 	nitroConfig.builder ??= 'vite';
 	await hooks.configureNitro?.(nitroConfig);
 	const nitro = await nitroBuilder.createNitro(nitroConfig);
-	const inline = config.vite as UserConfig;
+	const inline = copyOptions(config.vite) as UserConfig;
 	const options: InlineConfig = {
 		...inline,
 		root: config.root,

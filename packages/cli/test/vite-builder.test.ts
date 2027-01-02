@@ -1,6 +1,7 @@
 import { loadStarsConfig } from '@wolfstar/schema';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createStarsHooks } from '../src/utils/hooks.js';
 import { ViteBuilder } from '../src/builders/vite.js';
 
 /**
@@ -72,6 +73,19 @@ describe('ViteBuilder', () => {
 		expect(outcome.ok, outcome.message ?? '').toBe(true);
 		expect(await readFile(join(root, 'dist', 'main.js'), 'utf-8')).toMatch(/import \{ greeting \} from ['"]\.\/lib\/greeting\.js['"]/);
 		expect(await readFile(join(root, '.stars', 'imports.d.ts'), 'utf-8')).toContain('greeting');
+	});
+
+	test('vite:extendConfig changes the options of the build', async () => {
+		fixture = await createViteFixture();
+		await writeFile(join(fixture.root, 'src', 'main.ts'), 'console.log(__FROM__);\n');
+		const config = await loadStarsConfig({ cwd: fixture.root, env: {} });
+		const hooks = createStarsHooks(config);
+		hooks.hook('vite:extendConfig', (options) => {
+			options.define = { __FROM__: '"a hook"' };
+		});
+
+		expect((await new ViteBuilder(config, hooks).build()).ok).toBe(true);
+		expect(await readFile(join(fixture.root, 'dist', 'main.js'), 'utf-8')).toContain('a hook');
 	});
 
 	// Same libuv fs-event limitation as ExternalBuilder's watch test — see the comment there.

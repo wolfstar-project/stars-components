@@ -839,19 +839,22 @@ export default defineConfig({
 });
 ```
 
-| Hook              | Arguments           | Runs                                                                  |
-| ----------------- | ------------------- | --------------------------------------------------------------------- |
-| `config:resolved` | `config`            | after `stars.config` is loaded and validated, in every command        |
-| `env:options`     | `options`, `config` | before `env` is written into the build; mutate `options` to change it |
-| `prepare:before`  | `config`            | before `.stars/` is generated                                         |
-| `prepare:done`    | `config`, `result`  | after `.stars/` is generated                                          |
-| `builder:created` | `builder`, `config` | once the builder for `build.tool` exists, before it builds            |
-| `tsdown:options`  | `options`, `config` | before `tsdown.build()`; mutate `options` to change the build         |
-| `build:before`    | `config`            | before each build (every rebuild in `stars dev`)                      |
-| `build:done`      | `outcome`, `config` | after each build, successful or not (`outcome.ok`)                    |
-| `dev:start`       | `config`            | once `stars dev` is watching                                          |
-| `dev:restart`     | `reason`, `config`  | before `stars dev` (re)starts the bot                                 |
-| `dev:close`       | `config`            | when `stars dev` shuts down                                           |
+| Hook                | Arguments           | Runs                                                                     |
+| ------------------- | ------------------- | ------------------------------------------------------------------------ |
+| `config:resolved`   | `config`            | after `stars.config` is loaded and validated, in every command           |
+| `env:options`       | `options`, `config` | before `env` is written into the build; mutate `options` to change it    |
+| `prepare:before`    | `config`            | before `.stars/` is generated                                            |
+| `prepare:done`      | `config`, `result`  | after `.stars/` is generated                                             |
+| `builder:created`   | `builder`, `config` | once the builder for `build.tool` exists, before it builds               |
+| `tsdown:options`    | `options`, `config` | before `tsdown.build()`; mutate `options` to change the build            |
+| `nitro:config`      | `options`, `config` | before Nitro is created, for each build; mutate `options` to change it   |
+| `nitro:init`        | `nitro`, `config`   | once Nitro exists, with its preset and output resolved, before it builds |
+| `vite:extendConfig` | `options`, `config` | before a Vite or Nitro build; mutate `options` to change it              |
+| `build:before`      | `config`            | before each build (every rebuild in `stars dev`)                         |
+| `build:done`        | `outcome`, `config` | after each build, successful or not (`outcome.ok`)                       |
+| `dev:start`         | `config`            | once `stars dev` is watching                                             |
+| `dev:restart`       | `reason`, `config`  | before `stars dev` (re)starts the bot                                    |
+| `dev:close`         | `config`            | when `stars dev` shuts down                                              |
 
 Hooks run in the CLI process, never in the bot — `env:options` is how a hook changes what the bot receives. An unknown
 hook name fails with `UNKNOWN_HOOK` rather than registering a hook that never runs. In `stars dev` a hook that throws

@@ -2,6 +2,8 @@ import { loadStarsConfig } from '@wolfstar/schema';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { Nitro } from 'nitro/types';
+import { createStarsHooks } from '../src/utils/hooks.js';
 import { NitroBuilder } from '../src/builders/nitro.js';
 
 const FIXTURES_DIR = join(import.meta.dirname, 'fixtures', 'nitro');
@@ -134,6 +136,58 @@ describe('NitroBuilder', () => {
 			default: { fetch(request: Request): Promise<Response> };
 		};
 		expect(await (await server.fetch(new Request('http://localhost/'))).text()).toBe('hello without an import');
+	});
+
+	test('runs the hooks of Nitro and Vite, which change what is built', async () => {
+		fixture = await createNitroFixture();
+		await writeFile(join(fixture.root, 'src', 'main.ts'), 'export default { fetch: () => new Response(__FROM__) };\n');
+		const config = await loadStarsConfig({ cwd: fixture.root, env: {} });
+
+		const hooks = createStarsHooks(config);
+		const calls: string[] = [];
+		hooks.hook('nitro:config', (options) => {
+			calls.push('nitro:config');
+			options.preset = 'standard';
+		});
+		hooks.hook('nitro:init', (nitro: Nitro) => void calls.push(`nitro:init ${nitro.options.preset}`));
+		hooks.hook('vite:extendConfig', (options) => {
+			calls.push('vite:extendConfig');
+			options.define = { __FROM__: '"a hook"' };
+		});
+
+		const outcome = await new NitroBuilder(config, hooks).build();
+		expect(outcome.ok, outcome.message ?? '').toBe(true);
+		expect(calls).toEqual(['nitro:config', 'vite:extendConfig', 'nitro:init standard']);
+
+		const { default: server } = (await import(pathToFileURL(config.build.output).href)) as {
+			default: { fetch(request: Request): Promise<Response> };
+		};
+		expect(await (await server.fetch(new Request('http://localhost/'))).text()).toBe('a hook');
+	});
+
+	test('a hook that changes the options in place starts from `stars.config` in every build', async () => {
+		fixture = await createNitroFixture();
+		const config = await loadStarsConfig({ cwd: fixture.root, env: {} });
+		Object.assign(config.experimental.nitro, { runtimeConfig: { nested: { names: ['ours'] } } });
+		Object.assign(config.vite, { resolve: { conditions: ['ours'] } });
+		const hooks = createStarsHooks(config);
+		const seen: unknown[] = [];
+		hooks.hook('nitro:config', (options) => {
+			const { names } = (options.runtimeConfig as { nested: { names: string[] } }).nested;
+			seen.push([...names]);
+			names.push('a module');
+		});
+		hooks.hook('vite:extendConfig', (options) => {
+			const { conditions } = options.resolve as { conditions: string[] };
+			seen.push([...conditions]);
+			conditions.push('a module');
+		});
+
+		const builder = new NitroBuilder(config, hooks);
+		await builder.build();
+		await builder.build();
+
+		expect(seen).toEqual([['ours'], ['ours'], ['ours'], ['ours']]);
 	});
 
 	test('reports a failed build instead of throwing', async () => {

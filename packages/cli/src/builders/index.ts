@@ -3,7 +3,7 @@ import type { StarsHookable } from '../utils/hooks.js';
 import type { Builder } from './types.js';
 
 /**
- * Creates the builder for `build.tool`. `hooks` reach the builders that expose hooks of their own (`tsdown:options`).
+ * Creates the builder for `build.tool`. `hooks` reach the builders that expose hooks of their own (`tsdown:options`, `nitro:config`, `vite:extendConfig`).
  */
 export async function createBuilder(config: ResolvedStarsConfig, hooks?: StarsHookable): Promise<Builder> {
 	// The project runs its own build, so the CLI only watches what it writes (see `ExternalBuilder`) — including when
@@ -18,7 +18,7 @@ export async function createBuilder(config: ResolvedStarsConfig, hooks?: StarsHo
 	// `build.tool` switch below, the same way `enableExternalVite` is.
 	if (config.experimental.enableNitro) {
 		const { NitroBuilder } = await import('./nitro.js');
-		return new NitroBuilder(config);
+		return new NitroBuilder(config, hooks);
 	}
 
 	switch (config.build.tool) {
@@ -28,7 +28,7 @@ export async function createBuilder(config: ResolvedStarsConfig, hooks?: StarsHo
 		}
 		case 'vite': {
 			const { ViteBuilder } = await import('./vite.js');
-			return new ViteBuilder(config);
+			return new ViteBuilder(config, hooks);
 		}
 		case 'tsc': {
 			const { TscBuilder } = await import('./tsc.js');
