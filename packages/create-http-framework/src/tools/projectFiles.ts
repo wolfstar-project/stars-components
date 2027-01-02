@@ -78,9 +78,6 @@ function entryFile(ctx: ProjectContext): string {
 	return isNitroBuild(ctx.buildTool) ? '.output/server/index.mjs' : 'dist/main.js';
 }
 
-/** The Wrangler configuration Nitro writes next to the Worker it builds. */
-const WRANGLER_CONFIG = '.output/server/wrangler.json';
-
 export function buildScripts(ctx: ProjectContext): Record<string, string> {
 	// `stars dev` / `stars build` (from @wolfstar/cli) read stars.config.* and drive the build tool chosen below, so
 	// the scripts are the same for every language and build tool.
@@ -91,10 +88,9 @@ export function buildScripts(ctx: ProjectContext): Record<string, string> {
 		// A root `tsconfig.json` that only references the generated projects checks nothing on its own.
 		...(splitsTsconfig(ctx) ? { typecheck: 'stars typecheck' } : {}),
 		...(isCloudflareBuild(ctx)
-			? {
-					preview: `wrangler dev -c ${WRANGLER_CONFIG} --env-file .env`,
-					deploy: `stars build && wrangler deploy -c ${WRANGLER_CONFIG}`
-				}
+			? // Nitro points Wrangler at the Worker it built (`.wrangler/deploy/config.json`). With `-c`, Wrangler would look for
+				// `.env` next to that Worker and not in the project.
+				{ preview: 'wrangler dev', deploy: 'stars build && wrangler deploy' }
 			: { start: `node ${entryFile(ctx)}` })
 	};
 
@@ -120,6 +116,15 @@ export function buildScripts(ctx: ProjectContext): Record<string, string> {
 	return scripts;
 }
 
+/** The first `@wolfstar/plugin-i18next` that reads the translations a Nitro build holds. An older one looks for a directory. */
+const BUNDLED_LOCALES_VERSION = '5.2.0';
+
+function pluginI18nextVersion(ctx: ProjectContext): string {
+	const latest = ctx.versions['@wolfstar/plugin-i18next']!;
+	const isOlder = latest.localeCompare(BUNDLED_LOCALES_VERSION, 'en', { numeric: true }) < 0;
+	return isNitroBuild(ctx.buildTool) && isOlder ? BUNDLED_LOCALES_VERSION : latest;
+}
+
 export function buildDependencies(ctx: ProjectContext): Record<string, string> {
 	const v = ctx.versions;
 	const dependencies: Record<string, string> = {
@@ -133,7 +138,7 @@ export function buildDependencies(ctx: ProjectContext): Record<string, string> {
 		dependencies['@wolfstar/start-banner'] = caret(v['@wolfstar/start-banner']!);
 		dependencies['gradient-string'] = caret(v['gradient-string']!);
 	}
-	if (ctx.i18n) dependencies['@wolfstar/plugin-i18next'] = caret(v['@wolfstar/plugin-i18next']!);
+	if (ctx.i18n) dependencies['@wolfstar/plugin-i18next'] = caret(pluginI18nextVersion(ctx));
 	if (ctx.gateway) dependencies['@wolfstar/plugin-gateway'] = caret(v['@wolfstar/plugin-gateway']!);
 	if (ctx.cache) dependencies['@wolfstar/plugin-cache'] = caret(v['@wolfstar/plugin-cache']!);
 	if (ctx.redis) dependencies['ioredis'] = caret(v['ioredis']!);

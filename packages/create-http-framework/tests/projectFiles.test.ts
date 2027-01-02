@@ -381,12 +381,22 @@ describe('vite build tools', () => {
 		expect(parsed.devDependencies).toHaveProperty('nitro', '3.0.0-beta');
 	});
 
+	test.each([
+		['5.1.0', '^5.2.0'],
+		['5.10.0', '^5.10.0']
+	])('GIVEN vite-nitro, i18n and plugin-i18next %s THEN asks for one that reads the translations of the build', (latest, expected) => {
+		const context = makeContext({ buildTool: 'vite-nitro', i18n: true });
+		const versions = { ...context.versions, '@wolfstar/plugin-i18next': latest };
+
+		expect(JSON.parse(packageJson({ ...context, versions })).dependencies).toHaveProperty('@wolfstar/plugin-i18next', expected);
+	});
+
 	test('GIVEN the Cloudflare preset THEN deploys with Wrangler, and has no start script nor banner', () => {
 		const parsed = JSON.parse(packageJson(makeContext({ buildTool: 'vite-nitro', preset: 'cloudflare-module' })));
 
 		expect(parsed.scripts).toMatchObject({
-			preview: 'wrangler dev -c .output/server/wrangler.json --env-file .env',
-			deploy: 'stars build && wrangler deploy -c .output/server/wrangler.json'
+			preview: 'wrangler dev',
+			deploy: 'stars build && wrangler deploy'
 		});
 		expect(parsed.scripts).not.toHaveProperty('start');
 		expect(parsed.devDependencies).toHaveProperty('wrangler', '^4.0.0');

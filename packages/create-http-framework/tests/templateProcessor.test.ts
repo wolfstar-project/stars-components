@@ -703,6 +703,7 @@ describe('gateway, cache and sharder templates', () => {
 		expect(main).toContain('await client.start({ listen: { address, port } });');
 		expect(main).not.toContain('export default');
 		expect(main).not.toContain('PingCommand');
+		for (const file of ['README.md', 'AGENTS.md']) expect(await read(file)).not.toContain('`src/main.ts` exports');
 	});
 
 	test('GIVEN a JavaScript project THEN the build tool is ignored', async () => {

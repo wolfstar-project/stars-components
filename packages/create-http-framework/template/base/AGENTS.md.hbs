@@ -50,8 +50,8 @@ The project is bundled into one file, so there is no `commands` directory at run
 {{/if}}
 {{#if nitro}}
 Nitro bundles the project, pieces and translations included, so nothing is read from disk at runtime. A new piece needs no
-import: create the file in its directory. Make the client inside the function `src/main.ts` exports, and do no I/O and
-start no timer at the top level of a module.
+import: create the file in its directory.{{#unless gateway}} Make the client inside the function `src/main.ts` exports, and do no I/O and
+start no timer at the top level of a module.{{/unless}}
 
 {{/if}}
 {{#if cloudflare}}
