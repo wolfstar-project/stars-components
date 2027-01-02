@@ -54,7 +54,9 @@ export async function runCodegen(options: CodegenTaskOptions): Promise<void> {
 	if (selected('commands') && config.codegen.commands) {
 		// What the bot is started with: `env:options` (and varlock) may pick other env files than the defaults.
 		const botConfig = withProjectEnv(await applyEnvOptions(config, project.hooks));
-		results.push(await runCommands(botConfig, Boolean(options.check), options.commands));
+		results.push(
+			await runCommands(botConfig, Boolean(options.check), options.commands ?? (await readLocalCommands(botConfig, { hooks: project.hooks })))
+		);
 	}
 
 	if (options.json) {
@@ -94,9 +96,9 @@ function parseOnly(values: readonly string[] | undefined): CodegenGenerator[] | 
  * `stars commands diff` reads them: nothing connects to Discord, but the bot still runs its own env setup, so `--check`
  * in CI needs placeholders for the values it reads while starting (`DISCORD_CLIENT_ID`, `DISCORD_PUBLIC_KEY`, ...).
  */
-async function runCommands(config: ResolvedStarsConfig, check: boolean, local?: CommandSnapshot): Promise<CodegenResult> {
+async function runCommands(config: ResolvedStarsConfig, check: boolean, commands: CommandSnapshot): Promise<CodegenResult> {
 	const { output } = config.codegen.commands!;
-	const generated = generateCommandTypes(local ?? (await readLocalCommands(config)));
+	const generated = generateCommandTypes(commands);
 
 	if (!check) {
 		await mkdir(dirname(output), { recursive: true });

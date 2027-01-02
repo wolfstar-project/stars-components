@@ -9,6 +9,7 @@ import { NitroBuilder } from '../src/builders/nitro.js';
 import { runDev } from '../src/commands/dev.js';
 import { ExitCode } from '../src/utils/errors.js';
 import { loadProject } from '../src/utils/hooks.js';
+import { readLocalCommands } from '../src/utils/local-commands.js';
 import { waitFor } from './helpers.js';
 
 /**
@@ -338,6 +339,83 @@ export class PlainCommand extends Command {
 
 		expect(await response.json()).toEqual(commandReply('plain'));
 	});
+});
+
+describe('the commands of a Nitro project', () => {
+	// The framework is bundled from its sources, and `stars` only asks which version is installed.
+	const INSTALLED = { 'node_modules/@wolfstar/http-framework/package.json': '{ "name": "@wolfstar/http-framework", "version": "7.4.0" }' };
+	const LOAD = "import { Client } from '@wolfstar/http-framework';\nconst client = new Client();\nawait client.load();\n";
+	const command = (description: string) => `import { Command } from '@wolfstar/http-framework';
+import value from '../generated.js';
+export class WhereCommand extends Command {
+	registerApplicationCommands(registry) {
+		registry.registerChatInputCommand((builder) => builder.setName('where').setDescription(${description}));
+	}
+}
+`;
+	const read = async (options: FixtureOptions, check?: (fixture: NitroFixture) => Promise<void>) => {
+		const fixture = await createFixture({ ...options, files: { ...INSTALLED, ...options.files } });
+		for (const [name, value] of Object.entries(DISCORD_ENV)) vi.stubEnv(name, value);
+		try {
+			const { config, hooks } = await loadProject({ cwd: fixture.root, env: {} });
+			const commands = await readLocalCommands(config, { hooks });
+			await check?.(fixture);
+			return commands;
+		} finally {
+			vi.unstubAllEnvs();
+			await fixture.cleanup();
+		}
+	};
+
+	test('are read from a project that is built for a Worker, whose own build stays', async () => {
+		const files = {
+			'.output/server/index.mjs': 'the Worker',
+			'src/main.ts': `import { Client } from '@wolfstar/http-framework';
+export default async function start() {
+	const client = new Client();
+	await client.load();
+	await client.listen({ port: 3000 });
+}
+`
+		};
+		const commands = await read({ preset: 'cloudflare-module', files }, async ({ root }) => {
+			expect(await readFile(join(root, '.output', 'server', 'index.mjs'), 'utf-8')).toBe('the Worker');
+		});
+
+		expect(commands).toEqual({ global: [expect.objectContaining({ name: 'ping' })], guilds: {} });
+	}, 60_000);
+
+	test('GIVEN an entry that goes on after load() THEN nothing of it runs, since it may register the commands', async () => {
+		const files = { 'src/main.ts': `${LOAD}process.exit(1);\nexport default client;\n` };
+
+		expect((await read({ files })).global).toHaveLength(1);
+	}, 60_000);
+
+	test('GIVEN no NODE_ENV THEN the bot runs in development, and the environment of the caller stays', async () => {
+		vi.stubEnv('NODE_ENV', undefined as unknown as string);
+		const files = {
+			'.env.production': 'STARS_E2E_LEAK=production',
+			'src/generated.js': 'export default 1;',
+			'src/commands/where.js': command('`${process.env.NODE_ENV} ${process.env.STARS_E2E_LEAK} ${value}`'),
+			'src/main.ts': `${LOAD}export default client;\n`
+		};
+
+		const { global } = await read({ files }, async () => expect(process.env.NODE_ENV).toBeUndefined());
+		expect(global).toContainEqual(expect.objectContaining({ description: 'development undefined 1' }));
+	}, 60_000);
+
+	test('GIVEN a file that a build hook writes THEN the project builds', async () => {
+		const files = { 'src/commands/where.js': command('String(value)'), 'src/main.ts': `${LOAD}export default client;\n` };
+		const config = `hooks: { 'build:before': async ({ root }) => (await import('node:fs')).writeFileSync(root + '/src/generated.js', 'export default "written";') },`;
+
+		expect((await read({ config, files })).global).toContainEqual(expect.objectContaining({ description: 'written' }));
+	}, 60_000);
+
+	test('GIVEN a project that does not build THEN says why', async () => {
+		await expect(read({ files: { 'src/main.ts': "import './missing.js';" } })).rejects.toMatchObject({
+			message: expect.stringContaining('could not be built for Node.js')
+		});
+	}, 60_000);
 });
 
 test('a Nitro build carries the translations of the project and of its modules', async () => {
