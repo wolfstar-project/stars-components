@@ -16,7 +16,7 @@ describe('registerSharedLocales', () => {
 			bundledLocalesPath
 		);
 
-		expect(options.backend?.paths).toEqual([join(consumerLocalesDirectory, '{{lng}}', '{{ns}}.json'), bundledLocalesPath]);
+		expect(options.backend?.paths).toEqual([bundledLocalesPath, join(consumerLocalesDirectory, '{{lng}}', '{{ns}}.json')]);
 		expect(options.i18next).toBeTypeOf('function');
 		expect(typeof options.i18next === 'function' ? options.i18next(['commands/consumer'], ['en-US']).ns : undefined).toEqual([
 			'commands/consumer',
