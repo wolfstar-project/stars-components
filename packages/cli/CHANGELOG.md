@@ -1,5 +1,19 @@
 # @wolfstar/cli
 
+## 3.1.0
+
+### Minor Changes
+
+- [#508](https://github.com/wolfstar-project/stars-components/pull/508) [`8f19ee7`](https://github.com/wolfstar-project/stars-components/commit/8f19ee7afb103b2ee4b0fe7d51409ad464aed5f6) - Add the top-level `nitro` option, which turns on the Nitro build by itself, and let the host choose the preset: `stars build --preset`, `NITRO_PRESET`, `SERVER_PRESET`, then `nitro.preset`, then the host Nitro detects Thanks [@wolfstarbot](https://github.com/wolfstarbot)!
+
+### Patch Changes
+
+- Updated dependencies [[`8f19ee7`](https://github.com/wolfstar-project/stars-components/commit/8f19ee7afb103b2ee4b0fe7d51409ad464aed5f6)]:
+    - @wolfstar/schema@0.13.0
+    - @wolfstar/nitro-server@0.6.0
+    - @wolfstar/vite-server@0.7.0
+    - @wolfstar/kit@0.3.6
+
 ## 3.0.7
 
 ### Patch Changes

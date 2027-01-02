@@ -1,6 +1,6 @@
 {
 	"name": "basic",
-	"version": "0.0.55",
+	"version": "0.0.56",
 	"private": true,
 	"description": "Minimal WolfStar HTTP Discord bot example",
 	"type": "module",

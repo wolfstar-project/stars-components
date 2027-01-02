@@ -1,5 +1,13 @@
 # with-gateway
 
+## 0.0.30
+
+### Patch Changes
+
+- Updated dependencies []:
+    - @wolfstar/env-utilities@3.0.5
+    - @wolfstar/http-framework@7.4.1
+
 ## 0.0.29
 
 ### Patch Changes
