@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { dirname, extname, relative, resolve } from 'node:path';
 import type { ResolvedStarsConfig } from '@wolfstar/schema';
-import { loadAutoImportsModule } from '../utils/framework-auto-imports.js';
+import { autoImportsPlugin } from '../utils/framework-auto-imports.js';
 import type { StarsHookable } from '../utils/hooks.js';
 import { pluginRegistrations } from '../utils/plugin-registrations.js';
 import { importFromProject } from '../utils/project.js';
@@ -170,11 +170,8 @@ export class TsdownBuilder extends EventEmitter<BuilderEvents> implements Builde
 	 * `stars dev`/`stars build` regenerate its declaration file (`stars prepare`) before the first build.
 	 */
 	async #plugins(): Promise<unknown[]> {
-		if (!this.config.imports.enabled) return [];
-
-		const { autoImports } = await loadAutoImportsModule(this.config.root);
-		const { dirs, presets, exclude, dts } = this.config.imports;
-		return [await autoImports({ root: this.config.root, dirs, presets, exclude, dts })];
+		const plugin = await autoImportsPlugin(this.config, 'rolldown');
+		return plugin === null ? [] : [plugin];
 	}
 
 	/**

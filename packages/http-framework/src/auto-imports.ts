@@ -1,10 +1,10 @@
 /**
  * Nuxt-style auto imports for `@wolfstar/http-framework` projects.
  *
- * Wires `unimport` into `tsdown`'s rolldown pipeline: the framework's (and any configured preset's) exports, plus
+ * Wires `unimport` into the bundler (`tsdown`'s rolldown pipeline, or Vite and Nitro): the framework's (and any configured preset's) exports, plus
  * the project's own {@link AutoImportsPluginOptions.dirs}, become usable without an explicit `import` statement, the
- * same way Nuxt's own exports and its `composables`/`utils` directories do. Only usable with the `tsdown` build
- * tool — `tsc` and `none` have no transform step to hook the injection into.
+ * same way Nuxt's own exports and its `composables`/`utils` directories do. Only usable with a
+ * bundler — `tsc` and `none` have no transform step to hook the injection into.
  *
  * @module @wolfstar/http-framework/auto-imports
  */
@@ -37,6 +37,11 @@ const TRANSFORM_INCLUDE = [/\.(?:[cm]?[jt]s|[jt]sx)$/];
 export interface AutoImportsPluginOptions extends Pick<ResolvedImportsConfig, 'dirs' | 'presets' | 'exclude' | 'dts'> {
 	/** Absolute project root, used to resolve `presets` against the project's own `node_modules`. */
 	root: string;
+	/**
+	 * The bundler the plugin is for.
+	 * @default 'rolldown'
+	 */
+	bundler?: 'rolldown' | 'vite';
 }
 
 /**
@@ -68,17 +73,19 @@ async function scanPresetImports(root: string, presets: readonly string[], exclu
 }
 
 /**
- * Builds the rolldown plugin `tsdown.config.ts` adds to `plugins` to enable auto imports, as resolved from
- * {@link StarsImportsConfig} (see `@wolfstar/http-framework/config`).
+ * Builds the plugin to add to the `plugins` of `tsdown.config.ts` (or of a Vite configuration, with `bundler: 'vite'`) to
+ * enable auto imports, as resolved from {@link StarsImportsConfig} (see `@wolfstar/http-framework/config`).
  */
-export async function autoImports(options: AutoImportsPluginOptions): Promise<ReturnType<typeof unplugin.rolldown>> {
+export async function autoImports(options: AutoImportsPluginOptions & { bundler: 'vite' }): Promise<ReturnType<typeof unplugin.vite>>;
+export async function autoImports(options: AutoImportsPluginOptions): Promise<ReturnType<typeof unplugin.rolldown>>;
+export async function autoImports(options: AutoImportsPluginOptions): Promise<ReturnType<typeof unplugin.vite | typeof unplugin.rolldown>> {
 	const excluded = new Set([...BLOCKED_EXPORTS, ...options.exclude]);
 	const imports = await scanPresetImports(options.root, options.presets, excluded);
 
 	// `unimport`'s unplugin writes `dts` on `buildStart` but does not create its parent directory.
 	mkdirSync(dirname(options.dts), { recursive: true });
 
-	return unplugin.rolldown({
+	return unplugin[options.bundler ?? 'rolldown']({
 		imports,
 		dirs: [...options.dirs],
 		include: TRANSFORM_INCLUDE,

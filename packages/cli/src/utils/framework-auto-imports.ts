@@ -18,7 +18,7 @@
  * variable (not a string literal) in the `import()` call keeps TypeScript from requiring `@wolfstar/http-framework`
  * to resolve at type-check time too, since only a literal argument triggers module resolution.
  */
-import type { ResolvedImportsConfig } from '@wolfstar/schema';
+import type { ResolvedImportsConfig, ResolvedStarsConfig } from '@wolfstar/schema';
 import { resolve as resolveModule } from 'mlly';
 import { pathToFileURL } from 'node:url';
 
@@ -27,11 +27,13 @@ const AUTO_IMPORTS_SPECIFIER = '@wolfstar/http-framework/auto-imports';
 export interface AutoImportsPluginOptions extends Pick<ResolvedImportsConfig, 'dirs' | 'presets' | 'exclude' | 'dts'> {
 	/** Absolute project root, used to resolve `presets` against the project's own `node_modules`. */
 	root: string;
+	/** The bundler the plugin is for. A framework older than this option ignores it and returns the rolldown one. */
+	bundler?: 'rolldown' | 'vite';
 }
 
 interface AutoImportsModule {
-	autoImports(options: AutoImportsPluginOptions): Promise<unknown>;
-	generateAutoImportsDts(options: Omit<AutoImportsPluginOptions, 'dts'>): Promise<string>;
+	autoImports(options: AutoImportsPluginOptions): Promise<object>;
+	generateAutoImportsDts(options: Omit<AutoImportsPluginOptions, 'dts' | 'bundler'>): Promise<string>;
 }
 
 /** Loads `@wolfstar/http-framework/auto-imports` from the project at `root`. */
@@ -39,4 +41,13 @@ export async function loadAutoImportsModule(root: string): Promise<AutoImportsMo
 	const url = pathToFileURL(`${root}/package.json`).href;
 	const target = await resolveModule(AUTO_IMPORTS_SPECIFIER, { url }).catch(() => AUTO_IMPORTS_SPECIFIER);
 	return (await import(target)) as AutoImportsModule;
+}
+
+/** The auto imports transform for `bundler`, `null` when `imports` is off. */
+export async function autoImportsPlugin(config: ResolvedStarsConfig, bundler: 'rolldown' | 'vite'): Promise<object | null> {
+	if (!config.imports.enabled) return null;
+
+	const { autoImports } = await loadAutoImportsModule(config.root);
+	const { dirs, presets, exclude, dts } = config.imports;
+	return autoImports({ root: config.root, dirs, presets, exclude, dts, bundler });
 }

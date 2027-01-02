@@ -68,7 +68,7 @@ describe('stars.config', () => {
 		// Mirrors Vite's/Nuxt's dev servers: a URL is always shown, even with no config and no HTTP_PORT set.
 		expect(config.dev.url).toBe('http://localhost:3000');
 		expect(config.codegen.i18n).toBeNull();
-		// The build tool is 'none' here, and auto imports need `tsdown`'s transform.
+		// The build tool is 'none' here, and auto imports need the transform of a bundler.
 		expect(config.imports.enabled).toBe(false);
 		expect(config.imports.dirs).toEqual([join(fixture.root, 'src', 'lib', '**'), join(fixture.root, 'src', 'utils', '**')]);
 		expect(config.imports.presets).toEqual(['@wolfstar/http-framework', '@wolfstar/decorators', '@wolfstar/env-utilities']);
@@ -767,9 +767,12 @@ describe('stars.config', () => {
 			expect(error.fix).toContain('dev.typecheck.tsconfig');
 		});
 
-		test('rejects `imports: true` and `imports.enabled: true` without the tsdown build tool', async () => {
+		test('rejects `imports: true` and `imports.enabled: true` without a bundler', async () => {
 			expect((await expectConfigError('export default { imports: true };')).code).toBe('IMPORTS_REQUIRE_TSDOWN');
 			expect((await expectConfigError('export default { imports: { enabled: true } };')).code).toBe('IMPORTS_REQUIRE_TSDOWN');
+			expect(
+				(await expectConfigError('export default { imports: true, experimental: { enableVite: true, enableExternalVite: true } };')).code
+			).toBe('IMPORTS_REQUIRE_TSDOWN');
 		});
 
 		test('rejects an invalid `imports` value', async () => {

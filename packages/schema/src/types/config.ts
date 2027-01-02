@@ -118,7 +118,7 @@ export interface StarsFutureConfig {
 	 * (see {@link StarsConfig.env}) when the project depends on `@wolfstar/env-utilities`.
 	 *
 	 * `4`:
-	 * - auto imports are on by default with the `tsdown` build tool ({@link StarsImportsConfig}), and the
+	 * - auto imports are on by default with the `tsdown` and Vite build tools, Nitro included ({@link StarsImportsConfig}), and the
 	 *   `autoImports()` plugin is wired into the build by `stars` itself.
 	 * - `tsdown` is configured from {@link StarsConfig.tsdown} only. A `tsdown.config.*` in the project root is
 	 *   rejected rather than silently ignored, so a build never loses the plugins it declares.
@@ -386,9 +386,11 @@ export interface StarsCodegenConfig {
 
 export interface StarsImportsConfig {
 	/**
-	 * Whether auto imports are enabled. Requires the `tsdown` build tool: the imports are injected at build time by
-	 * the `autoImports()` plugin from `@wolfstar/http-framework/auto-imports`, which the other tools cannot run.
-	 * @default true when the build tool is 'tsdown', false otherwise
+	 * Whether auto imports are enabled. Requires a bundler `stars` runs (`tsdown`, Vite or Nitro): the
+	 * imports are injected at build time by the `autoImports()` plugin from `@wolfstar/http-framework/auto-imports`, which
+	 * the other tools cannot run. With `experimental.enableExternalVite` the project adds that plugin itself, with
+	 * `bundler: 'vite'`.
+	 * @default true when the build tool is 'tsdown' or 'vite', false otherwise
 	 */
 	enabled?: boolean;
 	/**

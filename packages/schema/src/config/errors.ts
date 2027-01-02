@@ -104,8 +104,8 @@ export const configDiagnostics = defineDiagnostics({
 			fix: (_p: {}) => 'Move the options to the top-level `nitro`, and drop `enableNitro` and `nitro` from `experimental`.'
 		},
 		IMPORTS_REQUIRE_TSDOWN: {
-			why: (_p: {}) => '`imports` requires the `tsdown` build tool',
-			fix: (_p: {}) => "Set `build.tool` to 'tsdown', or remove `imports`/set it to `false`."
+			why: (_p: {}) => '`imports` requires a build tool `stars` runs with a transform step',
+			fix: (_p: {}) => "Set `build.tool` to 'tsdown' or 'vite' (without `enableExternalVite`), or remove `imports`/set it to `false`."
 		},
 		ENV_REQUIRES_ENV_UTILITIES: {
 			why: (_p: {}) => '`env` is enabled, but the project does not depend on `@wolfstar/env-utilities`',

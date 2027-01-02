@@ -315,7 +315,7 @@ export function resolveStarsConfig(options: ResolveConfigOptions): ResolvedStars
 	validator.knownKeys(tui, 'tui', ['style']);
 	const tuiStyle = oneOf(validator.string(tui.style, 'tui.style'), 'tui.style', ['nuxt-style', 'dashboard', 'none'], validator) ?? null;
 	const codegen = resolveCodegen(root, config.codegen ?? {}, validator);
-	const imports = resolveImports(root, build.tool, future, config.imports, validator);
+	const imports = resolveImports(root, build.tool, experimental, future, config.imports, validator);
 
 	if (Object.keys(tsdown).length > 0 && build.tool !== 'tsdown') {
 		throw validator.error(configDiagnostics.TSDOWN_OPTIONS_REQUIRE_TSDOWN, { tool: build.tool });
@@ -1065,10 +1065,9 @@ function resolveCommandsCodegen(root: string, config: StarsCodegenConfig['comman
 }
 
 /**
- * The transform that injects auto imports (`@wolfstar/http-framework/auto-imports`) only runs through `tsdown`'s
- * rolldown pipeline, the same way Nuxt's own auto imports only run through its Vite/webpack build: `tsc` and `none`
- * have no transform step to hook into. `tsdown` is picked as `build.tool` first (see {@link detectBuildTool}) for the
- * same reason — it is the only tool this feature, and this build config in general, treats as the default choice.
+ * The transform that injects auto imports (`@wolfstar/http-framework/auto-imports`) runs in the bundler `stars` drives:
+ * `tsdown`, Vite, or Nitro on top of it. `tsc` and `none` have no transform step to hook into, and with
+ * `enableExternalVite` the project runs Vite itself, without the plugins of `stars`.
  *
  * They are on by default from compatibility version 4 on, where `stars` wires the plugin into the build itself. At 3
  * the plugin is the project's to add, so defaulting them on would promise imports that never get injected.
@@ -1076,6 +1075,7 @@ function resolveCommandsCodegen(root: string, config: StarsCodegenConfig['comman
 function resolveImports(
 	root: string,
 	buildTool: StarsBuildTool,
+	experimental: ResolvedExperimentalConfig,
 	future: ResolvedFutureConfig,
 	config: StarsConfig['imports'],
 	validator: Validator
@@ -1102,7 +1102,8 @@ function resolveImports(
 	validator.knownKeys(options, 'imports', ['enabled', 'dirs', 'presets', 'exclude', 'dts']);
 
 	const requestedOn = forcedOn || validator.boolean(options.enabled, 'imports.enabled');
-	if (requestedOn && buildTool !== 'tsdown') {
+	const bundled = (buildTool === 'tsdown' || buildTool === 'vite') && !experimental.enableExternalVite;
+	if (requestedOn && !bundled) {
 		throw validator.error(configDiagnostics.IMPORTS_REQUIRE_TSDOWN, {});
 	}
 
@@ -1111,7 +1112,7 @@ function resolveImports(
 	const exclude = validator.stringArray(options.exclude, 'imports.exclude') ?? [];
 	const dts = resolve(root, validator.string(options.dts, 'imports.dts') ?? DEFAULT_IMPORTS_DTS);
 
-	const enabledByDefault = buildTool === 'tsdown' && future.compatibilityVersion >= STARS_CONFIG_TSDOWN_VERSION;
+	const enabledByDefault = bundled && future.compatibilityVersion >= STARS_CONFIG_TSDOWN_VERSION;
 	return { enabled: requestedOn ?? enabledByDefault, dirs, presets, exclude, dts };
 }
 
