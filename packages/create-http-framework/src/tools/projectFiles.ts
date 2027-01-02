@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFile } from './fileSystem.js';
 import type { DependencyVersions } from './npmHelpers.js';
-import { isNitroBuild, isViteBuild, type BuildTool, type Formatter, type Language, type Linter } from './options.js';
+import { isCloudflareBuild, isNitroBuild, isViteBuild, type BuildTool, type Formatter, type Language, type Linter, type Preset } from './options.js';
 import type { PackageManager } from './packageManager.js';
 
 export interface ProjectContext {
@@ -37,6 +37,8 @@ export interface ProjectContext {
 	language: Language;
 	/** Only meaningful when `language === 'ts'`. */
 	buildTool: BuildTool;
+	/** The Nitro preset of a `vite-nitro` project. Without one it is a Node server. */
+	preset?: Preset;
 	linter: Linter;
 	formatter: Formatter;
 	versions: DependencyVersions;
@@ -85,7 +87,11 @@ export function buildScripts(ctx: ProjectContext): Record<string, string> {
 		...(ctx.language === 'js' ? {} : { build: 'stars build' }),
 		// A root `tsconfig.json` that only references the generated projects checks nothing on its own.
 		...(splitsTsconfig(ctx) ? { typecheck: 'stars typecheck' } : {}),
-		start: `node ${entryFile(ctx)}`
+		...(isCloudflareBuild(ctx)
+			? // Nitro points Wrangler at the Worker it built (`.wrangler/deploy/config.json`). With `-c`, Wrangler would look for
+				// `.env` next to that Worker and not in the project.
+				{ preview: 'wrangler dev', deploy: 'stars build && wrangler deploy' }
+			: { start: `node ${entryFile(ctx)}` })
 	};
 
 	if (ctx.linter === 'oxlint') {
@@ -110,17 +116,29 @@ export function buildScripts(ctx: ProjectContext): Record<string, string> {
 	return scripts;
 }
 
+/** The first `@wolfstar/plugin-i18next` that reads the translations a Nitro build holds. An older one looks for a directory. */
+const BUNDLED_LOCALES_VERSION = '5.2.0';
+
+function pluginI18nextVersion(ctx: ProjectContext): string {
+	const latest = ctx.versions['@wolfstar/plugin-i18next']!;
+	const isOlder = latest.localeCompare(BUNDLED_LOCALES_VERSION, 'en', { numeric: true }) < 0;
+	return isNitroBuild(ctx.buildTool) && isOlder ? BUNDLED_LOCALES_VERSION : latest;
+}
+
 export function buildDependencies(ctx: ProjectContext): Record<string, string> {
 	const v = ctx.versions;
 	const dependencies: Record<string, string> = {
 		'@wolfstar/http-framework': caret(v['@wolfstar/http-framework']!),
 		'@sapphire/pieces': caret(v['@sapphire/pieces']!),
 		'discord-api-types': caret(v['discord-api-types']!),
-		'@wolfstar/env-utilities': caret(v['@wolfstar/env-utilities']!),
-		'@wolfstar/start-banner': caret(v['@wolfstar/start-banner']!),
-		'gradient-string': caret(v['gradient-string']!)
+		'@wolfstar/env-utilities': caret(v['@wolfstar/env-utilities']!)
 	};
-	if (ctx.i18n) dependencies['@wolfstar/plugin-i18next'] = caret(v['@wolfstar/plugin-i18next']!);
+	// The entry of a Worker prints no banner.
+	if (!isCloudflareBuild(ctx)) {
+		dependencies['@wolfstar/start-banner'] = caret(v['@wolfstar/start-banner']!);
+		dependencies['gradient-string'] = caret(v['gradient-string']!);
+	}
+	if (ctx.i18n) dependencies['@wolfstar/plugin-i18next'] = caret(pluginI18nextVersion(ctx));
 	if (ctx.gateway) dependencies['@wolfstar/plugin-gateway'] = caret(v['@wolfstar/plugin-gateway']!);
 	if (ctx.cache) dependencies['@wolfstar/plugin-cache'] = caret(v['@wolfstar/plugin-cache']!);
 	if (ctx.redis) dependencies['ioredis'] = caret(v['ioredis']!);
@@ -154,6 +172,7 @@ export function buildDevDependencies(ctx: ProjectContext): Record<string, string
 				dev['typescript'] = caret(v['typescript']!);
 				// Nitro v3 is a beta prerelease — pin exactly rather than with a caret range.
 				if (isNitroBuild(ctx.buildTool)) dev['nitro'] = v['nitro']!;
+				if (isCloudflareBuild(ctx)) dev['wrangler'] = caret(v['wrangler']!);
 				break;
 		}
 	}
@@ -326,15 +345,22 @@ function registersEnvFromConfig(ctx: ProjectContext): boolean {
 	return ctx.language === 'ts' && (ctx.buildTool === 'tsdown' || ctx.buildTool === 'vite');
 }
 
+/**
+ * The Workers runtime a generated project starts from. Without a date Nitro writes the day of the build, and a local
+ * Wrangler refuses one that is after its own release.
+ */
+const COMPATIBILITY_DATE = '2026-12-01';
+
 function writeStarsConfig(targetDir: string, ctx: ProjectContext): void {
 	const isJs = ctx.language === 'js';
 	const usesTsc = !isJs && (ctx.buildTool === 'tsc6' || ctx.buildTool === 'tsc7');
 	const parts = usesTsc ? ["build: { tool: 'tsc' }", 'env: false'] : isJs ? ['env: false'] : [];
 	if (ctx.varlockLoader && registersEnvFromConfig(ctx)) parts.push("env: { loader: 'varlock' }");
 	if (!isJs && isViteBuild(ctx.buildTool)) {
-		// Nitro v3 is itself a Vite plugin, so `enableNitro` also needs `enableVite`.
-		const nitro = isNitroBuild(ctx.buildTool) ? ", enableNitro: true, nitro: { preset: 'node-server' }" : '';
-		parts.push("build: { tool: 'vite' }", `experimental: { enableVite: true${nitro} }`);
+		if (isCloudflareBuild(ctx)) parts.push(`nitro: { preset: 'cloudflare-module', compatibilityDate: '${COMPATIBILITY_DATE}' }`);
+		// With no preset, a build is a Node server, or what the hosting platform it runs on needs.
+		else if (isNitroBuild(ctx.buildTool)) parts.push('nitro: {}');
+		else parts.push("build: { tool: 'vite' }", 'experimental: { enableVite: true }');
 	}
 	// A cloudflared quick tunnel, so Discord reaches the bot on the developer's machine.
 	if (ctx.tunnel) parts.push('dev: { tunnel: true }');

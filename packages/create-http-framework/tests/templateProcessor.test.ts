@@ -186,7 +186,8 @@ describe('processTemplate', () => {
 	test.each([
 		['tsdown', 'ts', true],
 		['tsc7', 'ts', false],
-		['vite', 'ts', false],
+		['vite', 'ts', true],
+		['vite-nitro', 'ts', true],
 		['tsdown', 'js', false]
 	] as const)('GIVEN %s and %s THEN AGENTS.md only promises auto imports where they run (%s)', async (buildTool, language, expected) => {
 		await processTemplate(outputDir, makeContext({ buildTool, language }));
@@ -658,22 +659,51 @@ describe('gateway, cache and sharder templates', () => {
 		expect(main).toContain('await client.start({ listen: { address, port }, load: { baseUserDirectory: null } });');
 	});
 
-	test('GIVEN vite-nitro THEN main listens as a node:http bot does, with no default export', async () => {
+	test('GIVEN vite-nitro THEN main exports the function that makes the client, and imports no command', async () => {
 		await processTemplate(outputDir, makeContext({ buildTool: 'vite-nitro' }));
 
 		const main = await read('src/main.ts');
+		expect(main).toContain('export default async function start()');
+		expect(main).toContain('await client.load();');
 		expect(main).toContain('await client.listen({ address, port });');
-		expect(main).not.toContain('export default');
+		expect(main).toContain('createStarsBanner');
+		expect(main).not.toContain('PingCommand');
 		expect(await read('.env')).toContain('HTTP_PORT=3000');
 		expect(await read('.gitignore')).toContain('.output/');
+		expect(await read('.gitignore')).not.toContain('.wrangler/');
+		expect(await read('README.md')).toContain('`npm start`');
+	});
+
+	test('GIVEN vite-nitro and i18n THEN the client gets the i18n options', async () => {
+		await processTemplate(outputDir, makeContext({ buildTool: 'vite-nitro', i18n: true }));
+
+		const main = await read('src/main.ts');
+		expect(main).toContain('plugins: [i18nPlugin()]');
+		expect(main).toContain("defaultLanguageDirectory: new URL('locales', import.meta.url).pathname");
+	});
+
+	test('GIVEN the Cloudflare preset THEN the entry prints no banner and the documents explain the deploy', async () => {
+		await processTemplate(outputDir, makeContext({ buildTool: 'vite-nitro', preset: 'cloudflare-module' }));
+
+		const main = await read('src/main.ts');
+		expect(main).toContain('export default async function start()');
+		expect(main).not.toContain('createStarsBanner');
+		expect(await read('.gitignore')).toContain('.wrangler/');
+		for (const file of ['README.md', 'AGENTS.md']) {
+			const content = await read(file);
+			expect(content).toContain('npm run deploy');
+			expect(content).not.toContain('`npm start`');
+		}
 	});
 
 	test('GIVEN vite-nitro and the gateway THEN the client starts as a node:http bot does, with no default export', async () => {
 		await processTemplate(outputDir, makeContext({ buildTool: 'vite-nitro', gateway: true }));
 
 		const main = await read('src/main.ts');
-		expect(main).toContain('await client.start({ listen: { address, port }, load: { baseUserDirectory: null } });');
+		expect(main).toContain('await client.start({ listen: { address, port } });');
 		expect(main).not.toContain('export default');
+		expect(main).not.toContain('PingCommand');
+		for (const file of ['README.md', 'AGENTS.md']) expect(await read(file)).not.toContain('`src/main.ts` exports');
 	});
 
 	test('GIVEN a JavaScript project THEN the build tool is ignored', async () => {

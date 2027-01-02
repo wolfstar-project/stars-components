@@ -181,10 +181,11 @@ pnpm changeset                        # add a changeset (`pnpm changeset add --e
   `resolveVarlock` in `templateProcessor.ts` decides from the schema on disk whether the scaffold applies: a schema the manifest says the
   generator wrote keeps it on without the flag (deleting the schema turns it off), one somebody else wrote is kept and `Env` stays hand-written.
 - `@wolfstar/create-http-framework`'s `--build` also accepts the experimental, TypeScript-only `vite` and
-  `vite-nitro` tools (`experimental.enableVite`/`enableNitro` in the generated `stars.config.ts`), and scaffolds the
+  `vite-nitro` tools (`experimental.enableVite` and `nitro: {}` in the generated `stars.config.ts`), and scaffolds the
   external gateway plugins via `--gateway`/`--cache`/`--redis`/`--sharder` (`@wolfstar/plugin-gateway`/`-cache`/
   `-sharder`, Node `>=24.17`; `--cache`/`--sharder` turn `--gateway` on, `--redis` turns `--cache` on). Nitro cannot
-  be combined with `--sharder`. See `packages/create-http-framework/README.md` for the full flag/prompt reference.
+  be combined with `--sharder`. `--preset cloudflare-module` selects Nitro and refuses the gateway features
+  (`getPresetError`): the entry is the one of every Nitro project, a default-exported function with no piece imports. See `packages/create-http-framework/README.md` for the full flag/prompt reference.
 - `@wolfstar/env-utilities` has a `loader?: 'node' | 'dotenv' | 'varlock'` (`EnvLoaderOptions`/`EnvSetupOptions`, also
   settable via the `DOTENV_LOADER` env var, and as `env.loader` in `stars.config`). `node` parses `.env*` files with Node.js'
   own `util.parseEnv` (Node.js 20.12 or newer) and expands them with the package's own `expand` (it mirrors `dotenv-expand`);

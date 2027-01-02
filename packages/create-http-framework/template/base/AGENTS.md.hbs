@@ -14,7 +14,11 @@ HTTP{{#if gateway}} and gateway events over a WebSocket (`@wolfstar/plugin-gatew
 {{#if typecheckScript}}
 - `npm run typecheck` — type-check the bot and the files Node runs (`stars typecheck`). A bare `tsc` on the root `tsconfig.json` checks nothing: it only references `.stars/`.
 {{/if}}
+{{#if cloudflare}}
+- `npm run preview` — run the built Worker on your machine (`wrangler dev`). `npm run deploy` builds and deploys it: ask first.
+{{else}}
 - `npm start` — run the built bot.
+{{/if}}
 - `npx stars doctor` — check the runtime, the credentials and the generated files. Run it first when something is off.
 - `npx stars info --json` — the resolved configuration.
 - `npx stars commands diff` — what a deploy would change on Discord. `npx stars commands deploy --yes` deploys.
@@ -42,6 +46,17 @@ HTTP{{#if gateway}} and gateway events over a WebSocket (`@wolfstar/plugin-gatew
 {{#if vite}}
 The project is bundled into one file, so there is no `commands` directory at runtime: import every new piece in
 `src/main.*` and load it with `container.stores.loadPiece`.
+
+{{/if}}
+{{#if nitro}}
+Nitro bundles the project, pieces and translations included, so nothing is read from disk at runtime. A new piece needs no
+import: create the file in its directory.{{#unless gateway}} Make the client inside the function `src/main.ts` exports, and do no I/O and
+start no timer at the top level of a module.{{/unless}}
+
+{{/if}}
+{{#if cloudflare}}
+The bot runs on Cloudflare Workers: there is no gateway connection, no long-lived process and no file system, and a
+connection opened by one request cannot be used by another.
 
 {{/if}}
 ## Rules

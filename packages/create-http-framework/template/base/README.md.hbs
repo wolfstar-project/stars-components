@@ -35,7 +35,24 @@ The project is built with [Vite](https://vite.dev), and the commands are loaded 
 {{/if}}
 {{#if nitro}}
 
-[Nitro](https://nitro.build) serves the bot: `npm run build` writes a deployable `.output/`, and `src/main.ts` calls `client.listen()` as on `node:http`. Nitro takes the client and listens on `HTTP_ADDRESS`:`HTTP_PORT`, unless the platform sets `PORT` or `NITRO_PORT`. `package.json`'s `main` and `start` point at the `node-server` preset's output, `.output/server/index.mjs`, so `npm start` only works on that preset. Targeting another platform means changing `nitro.preset` in `stars.config.ts` and deploying the `.output/` that preset writes, not running it with `npm start`.{{#if gateway}} The gateway connection is held open by the process, so a preset that keeps a server alive is required — the edge presets do not qualify.{{/if}}
+[Nitro](https://nitro.build) serves the bot: `npm run build` writes a deployable `.output/` that holds every command and translation, so a new file needs no import.{{#unless gateway}} `src/main.ts` exports the function that makes the client and calls `client.listen()` as on `node:http`.{{/unless}}
+{{#if cloudflare}}
+
+## Deploy to Cloudflare Workers
+
+1. Sign in with `npx wrangler login`.
+2. Run `npm run deploy`. It builds the bot and uploads the Worker.
+3. Set the variables of the Worker: `npx wrangler secret put DISCORD_TOKEN -c .output/server/wrangler.json`, then the same for `DISCORD_PUBLIC_KEY` and `DISCORD_CLIENT_ID`. The values in `.env` are never uploaded.
+4. Set the address of the Worker as the **Interactions Endpoint URL** of the application.
+5. Run `npx stars commands deploy` to register the commands. It reads `DISCORD_TOKEN` and `DISCORD_CLIENT_ID` from `.env`.
+
+After `npm run build`, `npm run preview` runs the Worker on your machine with the variables in `.env`. `compatibilityDate` in `stars.config.ts` picks the version of the Workers runtime.
+
+A Worker may stop what a command does after its reply, and cannot use a connection that another request opened. If the bot needs either (a database, Redis), add `cloudflare: { durableObject: true }` to `stars.config.ts` to run the client in a Durable Object.
+{{else}}
+
+With no preset the build is a Node server, or what the hosting platform it runs on needs. To choose, set `nitro.preset` in `stars.config.ts` or run `npm run build -- --preset <preset>`. `npm start` runs a Node server build: it listens on `HTTP_ADDRESS`:`HTTP_PORT`, unless the platform sets `PORT` or `NITRO_PORT`.{{#if gateway}} The gateway connection is held open by the process, so a preset that keeps a server alive is required — the edge presets do not qualify.{{/if}}
+{{/if}}
 {{/if}}
 
 ## Scripts
@@ -47,7 +64,12 @@ The `dev` and `build` scripts are powered by the [`stars`](https://www.npmjs.com
 {{#if typecheckScript}}
 - `npm run typecheck` — type-check the bot and the files Node runs.
 {{/if}}
+{{#if cloudflare}}
+- `npm run preview` — run the built Worker on your machine.
+- `npm run deploy` — build and deploy the Worker.
+{{else}}
 - `npm start` — run the bot.
+{{/if}}
 - `npx stars info` — print the resolved configuration.
 - `npx stars doctor` — check the runtime, the credentials, the interactions endpoint and the generated files.
 - `npx stars commands diff` / `npx stars commands deploy` — compare the commands the bot defines with the ones Discord has, and deploy them.
@@ -71,4 +93,4 @@ The `dev` and `build` scripts are powered by the [`stars`](https://www.npmjs.com
 - `/settings profile get` / `/settings profile set` / `/settings notifications enable` / `/settings notifications disable` — subcommand groups example.
 {{/if}}
 
-The HTTP server listens on `HTTP_ADDRESS`:`HTTP_PORT` from `.env` — `{{port}}` by default.
+{{#if cloudflare}}`npm run dev`{{else}}The HTTP server{{/if}} listens on `HTTP_ADDRESS`:`HTTP_PORT` from `.env` — `{{port}}` by default.

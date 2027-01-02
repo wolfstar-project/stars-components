@@ -1,8 +1,57 @@
 {{#if nitro}}
 {{#if i18n}}
-import { existsSync } from 'node:fs';
+import i18nPlugin from '@wolfstar/plugin-i18next/plugin';
 {{/if}}
-{{/if}}
+import { setup } from './lib/setup/all.js';
+import { envParseInteger, envParseString } from '@wolfstar/env-utilities';
+import { Client, container } from '@wolfstar/http-framework';
+{{#unless cloudflare}}
+import { createStarsBanner } from '@wolfstar/start-banner';
+import { morning } from 'gradient-string';
+{{/unless}}
+
+/**
+ * Makes the client and hands it to Nitro. It is a function, so the same entry runs on every host: a server calls it at
+ * startup, and a Cloudflare Worker, which refuses I/O and timers before a request, calls it with the first one.
+ */
+export default async function start() {
+	await setup();
+
+	const client = new Client({{#if i18n}}{
+		plugins: [i18nPlugin()],
+		i18n: {
+			defaultLanguageDirectory: new URL('locales', import.meta.url).pathname,
+			defaultName: 'en-US'
+		}
+	}{{/if}});
+
+	// The build holds every piece of the project, so a new command needs no import here.
+	await client.load();
+
+	// It binds no port itself: Nitro takes the client, and listens here unless the host sets `PORT` or `NITRO_PORT`.
+	const address = envParseString('HTTP_ADDRESS', '0.0.0.0');
+	const port = envParseInteger('HTTP_PORT', {{port}});
+	await client.listen({ address, port });
+
+{{#unless cloudflare}}
+	console.log(
+		morning.multiline(
+			createStarsBanner({
+				name: ['{{name}}'],
+				extra: [
+					'',
+					`Loaded: ${container.stores.get('commands').size} commands`,
+					`      : ${container.stores.get('interaction-handlers').size} interaction handlers`,
+					`Listening: ${address}:${port}`
+				]
+			})
+		)
+	);
+
+{{/unless}}
+	container.logger.info('Ready');
+}
+{{else}}
 {{#if i18n}}
 import i18nPlugin from '@wolfstar/plugin-i18next/plugin';
 {{/if}}
@@ -18,26 +67,17 @@ import { {{className}} } from './commands/{{file}}.js';
 {{/if}}
 
 await setup();
-{{#if nitro}}
-{{#if i18n}}
-
-// Nitro bundles this file into `.output/server`, next to the `.output/locales` copy `stars build` makes; in development
-// it runs from `src`, where the locales sit beside it.
-const bundledLocales = new URL('../locales', import.meta.url);
-const localesDirectory = existsSync(bundledLocales) ? bundledLocales.pathname : new URL('locales', import.meta.url).pathname;
-{{/if}}
-{{/if}}
 
 const client = new Client({{#if i18n}}{
 	plugins: [i18nPlugin()],
 	i18n: {
-		defaultLanguageDirectory: {{#if nitro}}localesDirectory{{else}}new URL('locales', import.meta.url).pathname{{/if}},
+		defaultLanguageDirectory: new URL('locales', import.meta.url).pathname,
 		defaultName: 'en-US'
 	}
 }{{/if}});
 {{#if vite}}
 
-// The pieces are loaded explicitly, so the same code runs from a bundle with no `commands` directory to scan (Nitro).
+// The pieces are loaded explicitly, so the same code runs from a bundle with no `commands` directory to scan.
 {{#each commands}}
 await container.stores.loadPiece({ name: '{{file}}', piece: {{className}}, store: 'commands' });
 {{/each}}
@@ -48,10 +88,6 @@ await client.load();
 
 const address = envParseString('HTTP_ADDRESS', '0.0.0.0');
 const port = envParseInteger('HTTP_PORT', {{port}});
-{{#if nitro}}
-// Under Nitro this binds no port: the server entry Nitro generates takes the client and serves it, on this address and
-// port unless the platform sets `PORT` or `NITRO_PORT`.
-{{/if}}
 await client.listen({ address, port });
 
 console.log(
@@ -69,3 +105,4 @@ console.log(
 );
 
 container.logger.info('Ready');
+{{/if}}

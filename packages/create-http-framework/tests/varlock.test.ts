@@ -169,7 +169,7 @@ describe('--env varlock', () => {
 		test.each([
 			['tsc7', 'ts', 'stars.config.ts', "defineConfig({ build: { tool: 'tsc' }, env: false })"],
 			['tsdown', 'js', 'stars.config.js', 'defineConfig({ env: false })'],
-			['vite-nitro', 'ts', 'stars.config.ts', 'enableNitro: true']
+			['vite-nitro', 'ts', 'stars.config.ts', 'nitro: {}']
 		] as const)('leaves env alone for a %s %s project, where the runtime picks varlock itself', async (buildTool, language, file, expected) => {
 			writeProjectFiles(directory, context({ buildTool, language, varlock: true, varlockLoader: true }));
 			const config = await read(file);

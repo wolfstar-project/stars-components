@@ -39,6 +39,7 @@ The CLI will guide you through the following prompts:
 - **Package manager** — npm, yarn, pnpm, or bun
 - **Language** — TypeScript or JavaScript
 - **Build tool** — tsdown, Vite, Vite + Nitro, TypeScript 6, or the TypeScript 7 release candidate (Vite and Vite + Nitro are experimental)
+- **Where the bot runs** (Vite + Nitro only) — a Node.js server, or Cloudflare Workers
 - **Linter and formatter** — Oxlint / ESLint and Oxfmt / Prettier
 - **Port** — the port the HTTP server will listen on (default: `3000`)
 - **Optional features** (multiselect) —
@@ -60,6 +61,7 @@ The CLI will guide you through the following prompts:
 | `--package-manager <pm>`             |       | Choose npm, yarn, pnpm, or bun                                              |
 | `--language <lang>`                  |       | Choose TypeScript (`ts`) or JavaScript (`js`)                               |
 | `--build <tool>`                     |       | Choose `tsc6`, `tsc7`, `tsdown`, `vite`, or `vite-nitro` for TypeScript     |
+| `--preset <preset>`                  |       | Choose `node-server` or `cloudflare-module`; selects `--build vite-nitro`   |
 | `--lint <linter>`                    |       | Choose `none`, `eslint`, or `oxlint`                                        |
 | `--format <formatter>`               |       | Choose `none`, `prettier`, or `oxfmt`                                       |
 | `--port <number>`                    |       | Set the HTTP port (default: `3000`)                                         |
@@ -130,6 +132,21 @@ my-discord-bot/
 - With a linter, the generated configuration (`.oxlintrc.json` or `eslint.config.mjs`) enables the rules of [`@wolfstar/eslint-plugin-http-framework`](../eslint-plugin-http-framework): decorator order, raw Discord fetches, dynamic translation keys and the other mistakes TypeScript cannot catch.
 - `--tunnel` (or the **Dev tunnel** feature in the prompt) writes `dev: { tunnel: true }` to `stars.config`, so `stars dev` opens a cloudflared quick tunnel and Discord reaches the bot on your machine. Without it, press `t` in `stars dev` to open one on demand.
 
+### Cloudflare Workers
+
+`--preset cloudflare-module` generates a bot for [Cloudflare Workers](https://developers.cloudflare.com/workers/):
+
+```bash
+pnpm create @wolfstar/http-framework my-discord-bot --preset cloudflare-module
+```
+
+- `npm run dev` runs the bot on Node.js, as in any other project.
+- `npm run preview` runs the built Worker on your machine.
+- `npm run deploy` builds the bot and uploads it with Wrangler.
+
+The entry is the same one a Node.js server gets, so you can change `nitro.preset` in `stars.config.ts` later. The gateway,
+the cache and the sharder need a process that stays alive, and cannot be combined with this preset.
+
 ### varlock
 
 `--env varlock` (or the **Environment schema** feature in the prompt) sets the project up with [varlock](https://varlock.dev), which validates the environment and types it:
@@ -142,9 +159,9 @@ my-discord-bot/
 
 ### Vite and Nitro
 
-`--build vite` builds the bot with [Vite](https://vite.dev), one file in `dist/` per source file as `tsdown` does, and `--build vite-nitro` hands it to [Nitro](https://nitro.build), which writes a deployable `.output/` (the `node-server` preset, pinned in `stars.config.ts`). Both are TypeScript only and turn on `experimental.enableVite` (and `enableNitro`) in the generated `stars.config.ts`.
+`--build vite` builds the bot with [Vite](https://vite.dev), one file in `dist/` per source file as `tsdown` does, and `--build vite-nitro` hands it to [Nitro](https://nitro.build), which writes a deployable `.output/` (for the host it builds on, a Node.js server when it finds none). Both are TypeScript only and turn on `experimental.enableVite` (and `enableNitro`) in the generated `stars.config.ts`.
 
-- `src/main.ts` imports and loads the example commands explicitly, since Nitro bundles the bot into one file with no `commands` directory to scan. Add your own commands there.
+- With Vite alone, `src/main.ts` imports and loads the example commands explicitly. Add your own commands there. A Nitro build finds every command by itself.
 - With Nitro, `src/main.ts` still calls `client.listen()` (or `client.start()` with `--gateway`), as a `node:http` bot does: the server entry Nitro generates takes the client, and Nitro listens on `HTTP_ADDRESS`:`HTTP_PORT` unless the platform sets `PORT` or `NITRO_PORT`.
 - `main` and `start` are wired to the `node-server` preset's output, `.output/server/index.mjs`. Changing `nitro.preset` to target another platform means deploying that platform's `.output/` instead of running `npm start` — and with `--gateway`, only a preset that keeps a server alive will hold the gateway connection open.
 - Nitro cannot be combined with `--sharder`: the sharder's manager process has no client for Nitro to forward requests to.
