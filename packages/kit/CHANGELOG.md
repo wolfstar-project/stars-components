@@ -1,5 +1,12 @@
 # @wolfstar/kit
 
+## 0.3.6
+
+### Patch Changes
+
+- Updated dependencies [[`8f19ee7`](https://github.com/wolfstar-project/stars-components/commit/8f19ee7afb103b2ee4b0fe7d51409ad464aed5f6)]:
+    - @wolfstar/schema@0.13.0
+
 ## 0.3.5
 
 ### Patch Changes

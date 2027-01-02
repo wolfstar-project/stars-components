@@ -1,5 +1,12 @@
 # with-nitro
 
+## 0.0.29
+
+### Patch Changes
+
+- Updated dependencies []:
+    - @wolfstar/http-framework@7.4.1
+
 ## 0.0.28
 
 ### Patch Changes

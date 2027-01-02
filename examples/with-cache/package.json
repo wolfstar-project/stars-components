@@ -1,6 +1,6 @@
 {
 	"name": "with-cache",
-	"version": "0.0.29",
+	"version": "0.0.30",
 	"private": true,
 	"description": "WolfStar gateway bot example caching Discord entities in Redis with @wolfstar/plugin-cache",
 	"type": "module",

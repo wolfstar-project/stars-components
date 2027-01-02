@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.4.1
+
+### Patch Changes
+
+- Updated dependencies [[`8f19ee7`](https://github.com/wolfstar-project/stars-components/commit/8f19ee7afb103b2ee4b0fe7d51409ad464aed5f6)]:
+    - @wolfstar/schema@0.13.0
+    - @wolfstar/cli@3.1.0
+
 ## 7.4.0
 
 ### Minor Changes

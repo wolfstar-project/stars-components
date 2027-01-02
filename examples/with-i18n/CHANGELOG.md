@@ -1,5 +1,14 @@
 # with-i18n
 
+## 0.0.57
+
+### Patch Changes
+
+- Updated dependencies []:
+    - @wolfstar/env-utilities@3.0.5
+    - @wolfstar/http-framework@7.4.1
+    - @wolfstar/shared-http-pieces@4.0.1
+
 ## 0.0.56
 
 ### Patch Changes

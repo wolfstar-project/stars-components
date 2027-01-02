@@ -1,5 +1,12 @@
 # with-testing
 
+## 0.0.45
+
+### Patch Changes
+
+- Updated dependencies []:
+    - @wolfstar/http-framework@7.4.1
+
 ## 0.0.44
 
 ### Patch Changes
