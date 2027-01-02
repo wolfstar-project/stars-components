@@ -2,7 +2,7 @@
 
 Nitro server integration for Stars projects.
 
-The Stars CLI loads this integration on demand when `experimental.enableNitro` is enabled. Existing `stars.config` options and the CLI commands are unchanged.
+The Stars CLI loads this integration on demand when `stars.config` has a top-level `nitro`, or `experimental.enableNitro`. Existing `stars.config` options and the CLI commands are unchanged.
 Install `vite` and `nitro` in the consuming project; the integration uses the project's own versions and Vite configuration.
 
 ## Pieces
@@ -58,16 +58,12 @@ forwards every request to one instance.
 
 ```typescript
 export default defineConfig({
-	experimental: {
-		enableVite: true,
-		enableNitro: true,
-		nitro: {
-			preset: 'cloudflare-module',
-			cloudflare: {
-				wrangler: {
-					durable_objects: { bindings: [{ name: '$DurableObject', class_name: '$DurableObject' }] },
-					migrations: [{ tag: 'v1', new_sqlite_classes: ['$DurableObject'] }]
-				}
+	nitro: {
+		preset: 'cloudflare-module',
+		cloudflare: {
+			wrangler: {
+				durable_objects: { bindings: [{ name: '$DurableObject', class_name: '$DurableObject' }] },
+				migrations: [{ tag: 'v1', new_sqlite_classes: ['$DurableObject'] }]
 			}
 		}
 	}

@@ -229,7 +229,7 @@ export default {
 once at start: it runs the `postListen` hooks of the plugins (the API server of `@wolfstar/plugin-api`, the broker
 consumer, the scheduled tasks) and the `commands.register: 'on-start'` registration. A second call waits for the first.
 
-Under `@wolfstar/cli`'s `experimental.enableNitro` none of this is needed: the entry stays the one written for
+With `nitro` in `stars.config` (`@wolfstar/cli`) none of this is needed: the entry stays the one written for
 `node:http`. The generated Nitro server entry registers a listen host (`ListenHostKey`) before the project's entry runs,
 so `client.listen()` binds no port. It hands the client, its `postPath`, its port and its address to the host, then runs
 `afterListen()`, and Nitro serves every request through `client.fetch(request)`. Nitro listens on that port and address
@@ -807,7 +807,7 @@ export default defineConfig({
 - `env: false` turns the registration off; `env: true` turns it on with the defaults. Any option at all is an opt-in
   as well, which requires `@wolfstar/env-utilities` in the project's dependencies (`ENV_REQUIRES_ENV_UTILITIES`).
 - Without an `env` block it is on from compatibility version 5, when the project depends on
-  `@wolfstar/env-utilities`, and off with `experimental.enableNitro` — serverless presets have no `.env` files to load.
+  `@wolfstar/env-utilities`, and off with `nitro` — serverless presets have no `.env` files to load.
 - Only the serializable options are mirrored: they end up in the build output as JSON. `path` stays relative and is
   resolved against the bot's working directory at runtime, so the output does not depend on the machine that built it.
 - tsdown, Vite and Nitro builds register it through the entry transform. `build.tool: 'tsc'` and `'none'` never pass
@@ -881,7 +881,7 @@ export default defineConfig({
 		// The project runs Vite itself: `stars dev` only watches the output and restarts the bot.
 		enableExternalVite: false,
 		// Build and serve through Nitro (itself a Vite plugin) instead of node:http, deployable to any of its
-		// presets; the entry's default export must be the `Client` instance, served through `client.fetch(request)`.
+		// presets. The top-level `nitro` turns it on by itself, and is where its options go.
 		enableNitro: false
 	}
 });

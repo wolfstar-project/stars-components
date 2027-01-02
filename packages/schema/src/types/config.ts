@@ -21,7 +21,7 @@ export interface StarsBuildConfig {
 	tool?: StarsBuildTool | 'auto';
 	/**
 	 * The directory, relative to {@link StarsConfig.root}, the build writes into.
-	 * @default 'dist', or '.output' when `experimental.enableNitro` is on (Nitro's own convention)
+	 * @default 'dist', or '.output' with Nitro, unless its preset has a directory of its own ('.vercel/output')
 	 */
 	outDir?: string;
 	/**
@@ -416,9 +416,7 @@ export interface StarsImportsConfig {
 }
 
 /**
- * The [Nitro preset](https://nitro.build/deploy) `stars build` targets, only reachable once
- * {@link StarsExperimentalConfig.enableNitro} (itself gated on {@link StarsExperimentalConfig.enableVite}) is `true`
- * — see {@link StarsExperimentalConfig}.
+ * The options of [Nitro](https://nitro.build), written under the top-level {@link StarsConfig.nitro}.
  */
 export interface StarsNitroConfig {
 	/** Additional Nitro options (routeRules, runtimeConfig, storage, publicAssets, hooks, etc.).
@@ -427,9 +425,12 @@ export interface StarsNitroConfig {
 	 */
 	[option: string]: unknown;
 	/**
-	 * `'node-server'` (the default, runs locally with plain `node`), `'cloudflare-module'`, `'aws-lambda'`,
-	 * `'vercel'`, `'netlify'`, `'bun'`, `'deno-deploy'`, and more — see Nitro's own preset list.
-	 * @default 'node-server'
+	 * The [preset](https://nitro.build/deploy) to build for: `'node-server'` (runs locally with plain `node`),
+	 * `'cloudflare-module'`, `'aws-lambda'`, `'vercel'`, `'netlify'`, `'bun'`, `'deno-deploy'`, and more.
+	 *
+	 * `stars build --preset`, `NITRO_PRESET` and `SERVER_PRESET` win over it, in that order. `stars dev` always runs on
+	 * Node.
+	 * @default the host Nitro detects, else 'node-server'
 	 */
 	preset?: string;
 }
@@ -478,11 +479,15 @@ export type StarsExperimentalConfig =
 			 * instance, already `load()`ed rather than `listen()`ed — `stars build`/`stars dev` own the socket) in a
 			 * call to `Client#fetch` — no per-preset adapter to maintain.
 			 *
-			 * Output goes to `.output/` (Nitro's own convention) instead of `build.outDir`. `stars dev` rebuilds and
+			 * Output goes to `.output/` (Nitro's own convention) unless `build.outDir` is set or the preset has a
+			 * directory of its own, such as `.vercel/output`. `stars dev` rebuilds and
 			 * restarts on every change, the same as the other build tools.
 			 */
 			enableNitro: true;
-			/** Nitro-specific options, reachable only with `enableNitro: true`. */
+			/**
+			 * Nitro-specific options, reachable only with `enableNitro: true`.
+			 * @deprecated Use the top-level {@link StarsConfig.nitro}, which needs none of these flags.
+			 */
 			nitro?: StarsNitroConfig;
 	  };
 
@@ -569,6 +574,12 @@ export interface StarsConfig {
 	modules?: readonly (StarsModuleEntry | false | null | undefined)[];
 	/** Opt-in flags for behaviour that is still landing. */
 	experimental?: StarsExperimentalConfig;
+	/**
+	 * Builds the bot with [Nitro](https://nitro.build), for a Node server or any host Nitro has a preset for, the way
+	 * `nitro` does in a Nuxt config. Writing it is enough, `{}` included: the Vite build Nitro runs on comes with it.
+	 * The output goes to `.output/`, or to the directory the preset has for its host (`.vercel/output`).
+	 */
+	nitro?: StarsNitroConfig;
 	/** Build-default compatibility. Omit for version 5; version 3 is end-of-life and only meant for migrating a standalone tsdown config. */
 	future?: StarsFutureConfig;
 	/**

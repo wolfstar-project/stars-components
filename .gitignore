@@ -14,6 +14,9 @@ examples/**/.env
 
 # Build Artifacts
 .output/
+.wrangler/
+.vercel/
+.netlify/
 dist/
 .stars/
 build/

@@ -1,3 +1,4 @@
+import type { Nitro } from 'nitro/types';
 import { createNitroConfig, createNitroViteConfig, defineNitroConfig, NITRO_ENTRY_ID, NITRO_ERROR_HANDLER_ID } from '../src/index.js';
 import { fixture } from './helpers.js';
 
@@ -12,6 +13,7 @@ describe('Nitro configuration', () => {
 			});
 			const config = createNitroConfig({
 				...f.config,
+				build: { ...f.config.build, outDir: '/deploy' },
 				experimental: {
 					...f.config.experimental,
 					nitro: { ...options, preset: 'node-server', rootDir: '/wrong', serverEntry: 'wrong', output: { dir: '/wrong' } }
@@ -20,7 +22,7 @@ describe('Nitro configuration', () => {
 			expect(config.routeRules).toEqual(options.routeRules);
 			expect(config.runtimeConfig).toEqual(options.runtimeConfig);
 			expect(config.rootDir).toBe(f.root);
-			expect(config.output?.dir).toBe(f.config.build.outDir);
+			expect(config.output?.dir).toBe('/deploy');
 			expect(config.serverEntry).toBe(NITRO_ENTRY_ID);
 			expect(config.virtual?.['#custom']).toBe('export default 1');
 		} finally {
@@ -50,6 +52,22 @@ describe('Nitro configuration', () => {
 			const entry = () => (config.virtual![NITRO_ENTRY_ID] as () => string)();
 			const atStartup = entry();
 			config.preset = 'cloudflare-module';
+			expect(entry()).not.toBe(atStartup);
+		} finally {
+			await f.cleanup();
+		}
+	});
+	test('starts the client with the first request on a Cloudflare preset Nitro detected', async () => {
+		const f = await fixture(true);
+		try {
+			const config = createNitroConfig(f.config);
+			expect(config.preset).toBeUndefined();
+			expect(config.defaultPreset).toBe('node-server');
+			const entry = () => (config.virtual![NITRO_ENTRY_ID] as () => string)();
+			const atStartup = entry();
+			for (const module of config.modules ?? []) {
+				if (typeof module === 'object' && 'setup' in module) await module.setup({ options: { preset: 'cloudflare-module' } } as Nitro);
+			}
 			expect(entry()).not.toBe(atStartup);
 		} finally {
 			await f.cleanup();

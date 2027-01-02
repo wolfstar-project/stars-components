@@ -1,6 +1,6 @@
-import { dirname, extname, relative, resolve } from 'node:path';
+import { dirname, extname, join, relative, resolve } from 'node:path';
 import type { BuilderContext, ResolvedStarsConfig } from '@wolfstar/schema';
-import type { NitroConfig } from 'nitro/types';
+import type { Nitro, NitroConfig } from 'nitro/types';
 import type { InlineConfig, PluginOption, UserConfig } from 'vite';
 import { defaultBuilderContext, listSources, SOURCE_EXTENSIONS, toArray, type ViteModule } from '@wolfstar/vite-server/internal';
 
@@ -10,6 +10,8 @@ export const NITRO_ERROR_HANDLER_ID = '#stars/nitro-error-handler';
 export type NitroViteModule = typeof import('nitro/vite');
 export interface NitroHooks {
 	configureNitro?(options: NitroConfig): void | Promise<void>;
+	/** Nitro exists, with its options resolved (the preset it detected, its output directories), and has not built yet. */
+	initNitro?(nitro: Nitro): void | Promise<void>;
 	configureVite?(options: InlineConfig, command: 'build' | 'serve'): void | Promise<void>;
 }
 
@@ -18,21 +20,35 @@ export function defineNitroConfig(config: NitroConfig): NitroConfig {
 	return config;
 }
 
-export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
-	const raw = config.experimental.nitro as NitroConfig;
+export function createNitroConfig(config: ResolvedStarsConfig, hooks: Pick<NitroHooks, 'initNitro'> = {}): NitroConfig {
+	const { preset, ...raw } = config.experimental.nitro as Omit<NitroConfig, 'preset'> & { preset: string | null };
+	// Known once Nitro is created, when it detected the host:
+	let resolvedPreset: string | undefined;
 	const options: NitroConfig = {
 		...raw,
 		rootDir: config.root,
-		preset: config.experimental.nitro.preset,
-		output: { ...raw.output, dir: config.build.outDir },
+		...(preset === null ? {} : { preset: preset as NitroConfig['preset'] }),
+		// Nitro would pick the runtime that builds otherwise, and `stars build` may run on Bun:
+		defaultPreset: raw.defaultPreset ?? 'node-server',
+		modules: [
+			...(raw.modules ?? []),
+			{
+				name: 'stars:preset',
+				setup(nitro) {
+					resolvedPreset = nitro.options.preset;
+					return hooks.initNitro?.(nitro);
+				}
+			}
+		],
+		output: outputOf(config, raw.output),
 		serverEntry: NITRO_ENTRY_ID,
 		// A Stars app has no HTML renderer, so Nitro's default content negotiation (which favors
 		// an HTML error page) is not useful here; always answer errors as JSON instead.
 		errorHandler: raw.errorHandler ?? NITRO_ERROR_HANDLER_ID,
 		virtual: {
 			...raw.virtual,
-			// Read when Nitro asks for it, after `configureNitro` may have changed the preset:
-			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry, { startOnRequest: isCloudflarePreset(options.preset) }),
+			// Read when Nitro asks for it: by then it resolved the preset, which `configureNitro` may have changed.
+			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry, { startOnRequest: isCloudflarePreset(resolvedPreset ?? options.preset) }),
 			[NITRO_PIECES_ID]: () => createNitroPieces(config),
 			[NITRO_ERROR_HANDLER_ID]: () =>
 				[
@@ -46,6 +62,15 @@ export function createNitroConfig(config: ResolvedStarsConfig): NitroConfig {
 		}
 	};
 	return options;
+}
+
+/**
+ * Some presets have a directory of their own (`.vercel/output`, `.netlify`), which their host reads, so `output.dir` is
+ * only given when the project set `build.outDir`. A `dir` in the Nitro options is dropped: `build.outDir` is the one the
+ * rest of `stars` knows.
+ */
+function outputOf(config: ResolvedStarsConfig, { dir: _dir, ...output }: NonNullable<NitroConfig['output']> = {}): NitroConfig['output'] {
+	return resolve(config.build.outDir) === join(config.root, '.output') ? output : { ...output, dir: config.build.outDir };
 }
 
 /** The name of the instance of Nitro's `$DurableObject` class that runs the client, the one Nitro uses for WebSockets. */
@@ -65,7 +90,7 @@ export async function createNitroViteConfig(
 		context.importFromProject<ViteModule>(config.root, 'vite', 'Install it with `pnpm add -D vite`.'),
 		context.importFromProject<NitroViteModule>(config.root, 'nitro/vite', 'Install it with `pnpm add -D nitro`.')
 	]);
-	const nitroConfig = createNitroConfig(config);
+	const nitroConfig = createNitroConfig(config, hooks);
 	await hooks.configureNitro?.(nitroConfig);
 	const inline = config.vite as UserConfig;
 	const options: InlineConfig = {

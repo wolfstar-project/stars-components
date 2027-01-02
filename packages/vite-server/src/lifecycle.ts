@@ -35,13 +35,19 @@ export abstract class ServerBuilder extends EventEmitter<BuilderEvents> implemen
 		const started = performance.now();
 		this.emit('start');
 		let message: string | null = null;
+		let output: string | undefined;
 		try {
 			await this.hooks.beforeBuild?.(this.config);
-			await this.compile();
+			output = (await this.compile()) ?? undefined;
 		} catch (error) {
 			message = error instanceof Error ? error.message : String(error);
 		}
-		const outcome = { ok: message === null, durationMs: Math.round(performance.now() - started), message };
+		const outcome: BuildOutcome = {
+			ok: message === null,
+			durationMs: Math.round(performance.now() - started),
+			message,
+			...(output === undefined ? {} : { output })
+		};
 		try {
 			await this.hooks.afterBuild?.(outcome);
 		} catch (error) {
@@ -51,7 +57,8 @@ export abstract class ServerBuilder extends EventEmitter<BuilderEvents> implemen
 		if (!this.closed) this.emit(outcome.ok ? 'success' : 'failure', outcome);
 		return outcome;
 	}
-	protected abstract compile(): Promise<void>;
+	/** Builds once. Returns where the output is, when it is not `build.output`. */
+	protected abstract compile(): Promise<string | void>;
 	protected abstract startWatching(): Promise<void>;
 	public watch(): Promise<void> {
 		if (this.closed) return Promise.reject(new Error('The server builder is closed.'));

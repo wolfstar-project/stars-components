@@ -134,7 +134,8 @@ export interface ResolvedDevConfig {
 
 export interface ResolvedNitroConfig {
 	readonly [option: string]: unknown;
-	readonly preset: string;
+	/** The preset to build for, `null` to let Nitro detect the host (`node-server` when it finds none). */
+	readonly preset: string | null;
 }
 
 export interface ResolvedExperimentalConfig {
@@ -217,6 +218,8 @@ export interface ResolveConfigOptions {
 	 * of the project's env files for the defaults read from them, such as the `dev.url` port.
 	 */
 	projectEnv?: Readonly<Record<string, string>>;
+	/** The Nitro preset the host asks for (`stars build --preset`). It wins over the environment and the configuration. */
+	nitroPreset?: string;
 }
 
 export const DEFAULT_ENTRIES = ['src/main.ts', 'src/main.js', 'src/index.ts', 'src/index.js'] as const;
@@ -284,7 +287,7 @@ export function resolveStarsConfig(options: ResolveConfigOptions): ResolvedStars
 	}
 
 	const packageJson = readPackageJson(root, validator);
-	const experimental = resolveExperimental(config.experimental ?? {}, validator);
+	const experimental = resolveExperimental(config.experimental ?? {}, config.nitro, options.nitroPreset, env, validator);
 	const future = resolveFuture(config.future ?? {}, validator, warnings);
 	const entry = resolveEntry(root, validator.string(config.entry, 'entry'), validator);
 	// The tool-specific blocks are read before the build so a project that only declares `tsdown: {}` still resolves
@@ -470,6 +473,9 @@ function detectBuildTool(
 	future: ResolvedFutureConfig,
 	hasTsdownOptions: boolean
 ): StarsBuildTool {
+	// Nitro is a Vite plugin, whatever else the project depends on:
+	if (experimental.enableNitro) return 'vite';
+
 	// Vite only wins the detection once the project opted into it; without the flag a `vite.config.*` is somebody
 	// else's (a dashboard, a docs site) and must not take the bot's build over.
 	if (experimental.enableVite) {
@@ -494,16 +500,25 @@ function detectBuildTool(
  * Resolves the `experimental` block. Every flag is a boolean defaulting to `false`, the way Nuxt's own experimental
  * flags are declared, and the ones that build on each other are checked here rather than surfacing later as a
  * confusing runtime failure.
+ *
+ * A top-level `nitro` is the same block without the flags: writing it turns on Nitro, and the Vite build it runs on.
  */
-function resolveExperimental(config: StarsExperimentalConfig, validator: Validator): ResolvedExperimentalConfig {
+function resolveExperimental(
+	config: StarsExperimentalConfig,
+	nitro: unknown,
+	hostPreset: string | undefined,
+	env: NodeJS.ProcessEnv,
+	validator: Validator
+): ResolvedExperimentalConfig {
 	if (config === null || typeof config !== 'object' || Array.isArray(config)) {
 		throw validator.typeError('experimental', 'an object', config, 'Use `{ enableVite, enableExternalVite, enableNitro, nitro }`.');
 	}
 
 	validator.knownKeys(config, 'experimental', ['enableVite', 'enableExternalVite', 'enableNitro', 'nitro']);
-	const enableVite = validator.boolean(config.enableVite, 'experimental.enableVite') ?? false;
+	const hasNitro = nitro !== undefined;
+	const enableVite = (validator.boolean(config.enableVite, 'experimental.enableVite') ?? false) || hasNitro;
 	const enableExternalVite = validator.boolean(config.enableExternalVite, 'experimental.enableExternalVite') ?? false;
-	const enableNitro = validator.boolean(config.enableNitro, 'experimental.enableNitro') ?? false;
+	const enableNitro = (validator.boolean(config.enableNitro, 'experimental.enableNitro') ?? false) || hasNitro;
 
 	if (enableExternalVite && !enableVite) {
 		throw validator.error(configDiagnostics.EXPERIMENT_REQUIRED, {
@@ -521,20 +536,28 @@ function resolveExperimental(config: StarsExperimentalConfig, validator: Validat
 		});
 	}
 
-	const rawNitro = 'nitro' in config ? config.nitro : undefined;
-	if (rawNitro !== undefined && !enableNitro) {
+	const experimentalNitro: unknown = 'nitro' in config ? config.nitro : undefined;
+	if (experimentalNitro !== undefined && hasNitro) {
+		throw validator.error(configDiagnostics.NITRO_CONFIG_DUPLICATED, {});
+	}
+	if (experimentalNitro !== undefined && !enableNitro) {
 		throw validator.error(configDiagnostics.EXPERIMENT_REQUIRED, {
 			path: 'experimental.nitro',
 			requires: 'experimental.enableNitro',
 			drop: 'nitro'
 		});
 	}
-	if (rawNitro !== undefined && (rawNitro === null || typeof rawNitro !== 'object' || Array.isArray(rawNitro))) {
-		throw validator.typeError('experimental.nitro', 'an object', rawNitro, 'Use `{ preset }`.');
-	}
-	const preset = validator.string(rawNitro?.preset, 'experimental.nitro.preset') ?? 'node-server';
+	const path = hasNitro ? 'nitro' : 'experimental.nitro';
+	const options = validator.plainObject(hasNitro ? nitro : experimentalNitro, path);
+	const configured = validator.string(options?.preset, `${path}.preset`);
 
-	return { enableVite, enableExternalVite, enableNitro, nitro: { ...rawNitro, preset } };
+	return {
+		enableVite,
+		enableExternalVite,
+		enableNitro,
+		// The order of `nuxt build`. An empty variable counts as unset, as in Nitro itself:
+		nitro: { ...options, preset: hostPreset || env.NITRO_PRESET || env.SERVER_PRESET || configured || null }
+	};
 }
 
 function resolveBuildOutput(root: string, entry: string, outDir: string, packageJson: PackageJsonLike | null): string {

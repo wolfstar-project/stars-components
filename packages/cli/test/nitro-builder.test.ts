@@ -1,5 +1,5 @@
 import { loadStarsConfig } from '@wolfstar/schema';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { NitroBuilder } from '../src/builders/nitro.js';
@@ -38,7 +38,7 @@ async function createNitroFixture(): Promise<{ root: string; cleanup(): Promise<
 	await mkdir(join(root, 'src'), { recursive: true });
 	await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'nitro-fixture', type: 'module' }));
 	await writeFile(join(root, 'src', 'main.ts'), STUB_CLIENT);
-	await writeFile(root + '/stars.config.mjs', "export default { entry: 'src/main.ts', experimental: { enableVite: true, enableNitro: true } };\n");
+	await writeFile(root + '/stars.config.mjs', "export default { entry: 'src/main.ts', nitro: {} };\n");
 	return { root, cleanup: () => rm(root, { recursive: true, force: true }) };
 }
 
@@ -80,6 +80,21 @@ describe('NitroBuilder', () => {
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toEqual({ method: 'POST', url: 'http://localhost/interactions', body: '{"type":1}' });
+	});
+
+	test('builds for the preset the host asks for', async () => {
+		fixture = await createNitroFixture();
+		await writeFile(
+			join(fixture.root, 'src', 'main.ts'),
+			`export default function start() {\n\treturn client;\n}\n${STUB_CLIENT.replace('export default', 'const client =')}`
+		);
+
+		const config = await loadStarsConfig({ cwd: fixture.root, env: {}, nitroPreset: 'cloudflare-module' });
+		const outcome = await new NitroBuilder(config).build();
+		expect(outcome.ok, outcome.message ?? '').toBe(true);
+
+		const nitro = JSON.parse(await readFile(join(config.build.outDir, 'nitro.json'), 'utf-8')) as { preset: string };
+		expect(nitro.preset).toBe('cloudflare-module');
 	});
 
 	test('resolves ~/@ aliases via Vite’s tsconfigPaths (see nitro.build/examples/import-alias)', async () => {

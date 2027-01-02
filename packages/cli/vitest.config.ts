@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { defineProject, mergeConfig } from 'vitest/config';
+import { configDefaults, defineProject, mergeConfig } from 'vitest/config';
 import configShared from '../../vitest.shared.js';
 
 // This package's source and build target es2022 and rely on top-level await
@@ -33,6 +33,8 @@ export default mergeConfig(
 			target: 'es2022'
 		},
 		test: {
+			// A project of its own, see `test/host/vitest.config.ts`.
+			exclude: [...configDefaults.exclude, 'test/host/**'],
 			testTimeout: process.platform === 'win32' ? 60_000 : 30_000,
 			// Absorb the Windows tmpdir-lock/timing flakes on CI (see #254). Scoped here because the shared config runs
 			// with `isolate: false`, where a retry reuses module state the failed attempt may have mutated.

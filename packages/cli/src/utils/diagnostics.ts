@@ -51,6 +51,10 @@ export const cliDiagnostics = defineDiagnostics({
 			fix: (p: { status: number; detail: string }) =>
 				p.status === 401 ? 'Check DISCORD_TOKEN.' : 'Check the application id and the bot permissions.'
 		},
+		PRESET_REQUIRES_NITRO: {
+			why: (p: { preset: string }) => `\`--preset ${p.preset}\` needs a Nitro build`,
+			fix: (_p: { preset: string }) => 'Add `nitro: {}` to stars.config.'
+		},
 		BUILD_FAILED: {
 			why: (p: { message: string }) => `Build failed${p.message ? `: ${p.message}` : ''}`
 		},
