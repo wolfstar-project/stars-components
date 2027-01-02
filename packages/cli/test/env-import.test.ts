@@ -192,9 +192,9 @@ describe('moduleImportArgs', () => {
 		expect(result.name).toBe('stars:locales');
 		expect(result.enforce).toBe('pre');
 		expect(result.paths.map((path) => path.replaceAll('\\', '/'))).toEqual([
+			`${join(fixture.root, 'locales').replaceAll('\\', '/')}/{{lng}}/{{ns}}.json`,
 			'/bot/languages/{{lng}}/{{ns}}.json',
-			'/custom/{{lng}}/{{ns}}.json',
-			`${join(fixture.root, 'locales').replaceAll('\\', '/')}/{{lng}}/{{ns}}.json`
+			'/custom/{{lng}}/{{ns}}.json'
 		]);
 		expect(result.i18next.ns).toEqual(['found', 'configured', 'commands/shared']);
 	});

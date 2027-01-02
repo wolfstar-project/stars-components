@@ -336,6 +336,43 @@ export class PlainCommand extends Command {
 	});
 });
 
+test('a Nitro build carries the translations of the project and of its modules', async () => {
+	const fixture = await createFixture({
+		config: "modules: ['i18n-module'],",
+		files: {
+			'src/locales/en-US/shared.json': '{ "ping": "Ours" }',
+			'src/locales/en-US/commands/ping.json': '{ "name": "ping" }',
+			'src/locales/it/commands/ping.json': '{ "name": "ping" }',
+			'node_modules/i18n-module/package.json': JSON.stringify({ name: 'i18n-module', type: 'module', exports: './index.js' }),
+			'node_modules/i18n-module/index.js':
+				"export default { meta: { name: 'i18n-module' }, setup: (_options, ctx) => ctx.addLocales(new URL('./locales', import.meta.url)) };",
+			'node_modules/i18n-module/locales/en-US/shared.json': '{ "ping": "Theirs", "pong": "Theirs" }',
+			'node_modules/i18n-module/locales/de/shared.json': '{ "ping": "Theirs" }',
+			'src/main.ts': `import { getBundledLocales } from '@wolfstar/http-framework';
+export default { fetch: async () => Response.json(await getBundledLocales()) };
+`
+		}
+	});
+	let server: RunningServer | undefined;
+	try {
+		const { config } = await loadProject({ cwd: fixture.root, env: {} });
+		await build(config);
+		// The output is all a host gets:
+		await rm(join(fixture.root, 'src'), { recursive: true });
+		await rm(join(fixture.root, 'node_modules', 'i18n-module'), { recursive: true });
+		server = await startServer(fixture.root, DISCORD_ENV);
+
+		expect(await (await fetch(server.url)).json()).toEqual({
+			'en-US': { shared: { ping: 'Ours', pong: 'Theirs' }, 'commands/ping': { name: 'ping' } },
+			de: { shared: { ping: 'Theirs' } },
+			it: { 'commands/ping': { name: 'ping' } }
+		});
+	} finally {
+		await server?.stop();
+		await fixture.cleanup();
+	}
+}, 60_000);
+
 describe('Nitro presets other than node-server', () => {
 	let fixture: NitroFixture | undefined;
 

@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import type { BuilderContext, ResolvedStarsConfig } from '@wolfstar/schema';
 import type { Nitro, NitroConfig } from 'nitro/types';
@@ -6,6 +7,7 @@ import { autoImportsPlugin, defaultBuilderContext, listSources, SOURCE_EXTENSION
 
 export const NITRO_ENTRY_ID = '#stars/nitro-entry';
 export const NITRO_PIECES_ID = '#stars/nitro-pieces';
+export const NITRO_LOCALES_ID = '#stars/nitro-locales';
 export const NITRO_ERROR_HANDLER_ID = '#stars/nitro-error-handler';
 export type NitroViteModule = typeof import('nitro/vite');
 export interface NitroHooks {
@@ -50,6 +52,7 @@ export function createNitroConfig(config: ResolvedStarsConfig, hooks: Pick<Nitro
 			// Read when Nitro asks for it: by then it resolved the preset, which `configureNitro` may have changed.
 			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry, { startOnRequest: isCloudflarePreset(resolvedPreset ?? options.preset) }),
 			[NITRO_PIECES_ID]: () => createNitroPieces(config),
+			[NITRO_LOCALES_ID]: () => createNitroLocales(config),
 			[NITRO_ERROR_HANDLER_ID]: () =>
 				[
 					'export default async function starsErrorHandler(error, event, { defaultHandler }) {',
@@ -134,6 +137,50 @@ export async function createNitroPieces(config: Pick<ResolvedStarsConfig, 'entry
 }
 
 /**
+ * The translations of the project (`src/locales/<language>/<namespace>.json`) and of the modules that called
+ * `ctx.addLocales`, as the `resources` of i18next. A namespace in more than one place is merged by its top-level keys, and
+ * the one of the project wins. `null` when there are none.
+ */
+export async function createNitroLocales(config: Pick<ResolvedStarsConfig, 'root' | 'runtime'>): Promise<string> {
+	const imports: string[] = [];
+	const languages = new Map<string, Map<string, string[]>>();
+	// The last one wins:
+	for (const directory of [...(config.runtime?.locales ?? []).map(({ path }) => path), join(config.root, 'src', 'locales')]) {
+		for (const path of await listLocales(directory)) {
+			const [language, ...rest] = path.slice(0, -'.json'.length).split('/');
+			if (rest.length === 0) continue;
+			const namespaces = languages.get(language) ?? new Map<string, string[]>();
+			languages.set(language, namespaces);
+			const name = `l${imports.length}`;
+			imports.push(`import ${name} from ${JSON.stringify(join(directory, path).replaceAll('\\', '/'))};`);
+			namespaces.set(rest.join('/'), [...(namespaces.get(rest.join('/')) ?? []), name]);
+		}
+	}
+	if (imports.length === 0) return 'export default null;';
+
+	const lines = [...languages].map(([language, namespaces]) => {
+		const entries = [...namespaces].map(
+			([namespace, [first, ...others]]) =>
+				`${JSON.stringify(namespace)}: ${others.length === 0 ? first : `{ ${[first, ...others].map((name) => `...${name}`).join(', ')} }`}`
+		);
+		return `	${JSON.stringify(language)}: { ${entries.join(', ')} },`;
+	});
+	return [...imports, 'export default {', ...lines, '};'].join('\n');
+}
+
+/** The JSON files below `directory`, by their path in it written with `/`. None when it does not exist. */
+async function listLocales(directory: string): Promise<string[]> {
+	const files = await readdir(directory, { recursive: true }).catch((error: NodeJS.ErrnoException) => {
+		if (error.code === 'ENOENT') return [];
+		throw error;
+	});
+	return files
+		.map((file) => file.replaceAll('\\', '/'))
+		.filter((file) => file.endsWith('.json'))
+		.sort();
+}
+
+/**
  * The server entry Nitro serves. It registers the listen host of `@wolfstar/http-framework` before the project's entry
  * runs, so a `main.ts` written for `node:http` runs unchanged: its `client.listen()` binds no port and hands the client
  * here, with its path, and its port and address become Nitro's when `NITRO_PORT`/`PORT` and `NITRO_HOST`/`HOST` are not
@@ -149,7 +196,7 @@ export async function createNitroPieces(config: Pick<ResolvedStarsConfig, 'entry
  * connection (Redis, PostgreSQL) that another request opened, a Durable Object can.
  *
  * The host carries the pieces of the project too (`#stars/nitro-pieces`), which `client.load()` loads when it is given no
- * directory.
+ * directory, and its translations (`#stars/nitro-locales`), which `getBundledLocales()` gives to an i18n plugin.
  *
  * The project's entry is imported dynamically: a static import is evaluated before the host is registered.
  *
@@ -194,6 +241,7 @@ export function createNitroEntry(entry: string, { startOnRequest = false }: { st
 		'	client: null,',
 		'	postPath: undefined,',
 		'	pieces: { root: "/stars-pieces", modules: pieces },',
+		`	locales: async () => (await import(${JSON.stringify(NITRO_LOCALES_ID)})).default,`,
 		'	adopt(client, options) {',
 		'		host.client = client;',
 		'		host.postPath = options.postPath;',

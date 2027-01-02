@@ -121,7 +121,8 @@ export function modulesModuleSource(plugins: readonly RuntimePluginRegistration[
  * The runtime plugin that merges the locales modules added into the `i18n` option of the client. It runs `pre`, so it
  * is in place before `@wolfstar/plugin-i18next` builds its handler in its own `preGenericsInitialization`. The plugin
  * only reads its options once, and letting `backend.paths` replace its generated path would drop the project's own
- * languages, so the project's directory (`defaultLanguageDirectory`, else `<root>/languages`) is put back first; the
+ * languages, so the project's directory (`defaultLanguageDirectory`, else `<root>/languages`) is put back, after the ones
+ * of the modules: the backend lets the last file win, and a project may reword a key of a module. The
  * namespaces are added because the plugin only discovers them below that directory.
  */
 function localesPluginSource(locales: readonly LocalesRegistration[]): string {
@@ -135,7 +136,7 @@ function localesPluginSource(locales: readonly LocalesRegistration[]): string {
 		'	const consumer = pattern(i18n.defaultLanguageDirectory ?? __stars_join(getRootData().root, "languages"));',
 		'	const configured = i18n.i18next;',
 		'	options.i18n = { ...i18n,',
-		'		backend: { ...i18n.backend, paths: [...new Set([consumer, ...(i18n.backend?.paths ?? []), ...__stars_locales.map((locales) => pattern(locales.path))])] },',
+		'		backend: { ...i18n.backend, paths: [...new Set([...__stars_locales.map((locales) => pattern(locales.path)), consumer, ...(i18n.backend?.paths ?? [])])] },',
 		'		i18next(discovered, languages) {',
 		'			const resolved = typeof configured === "function" ? configured(discovered, languages) : configured;',
 		'			const own = resolved?.ns === undefined ? [] : [resolved.ns].flat();',

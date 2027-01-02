@@ -18,6 +18,13 @@ source.
   commands would only be registered by the isolated client.
 - A file the code opens at runtime, such as the script of a `node:worker_threads` worker, is not in the output.
 
+## Translations
+
+The build also puts in its output the files of `src/locales` (`<language>/<namespace>.json`) and the ones of the modules
+that call `ctx.addLocales`. A key in more than one place is the one of the project. An i18n plugin reads them with
+`getBundledLocales()` of `@wolfstar/http-framework`, which resolves to the `resources` of i18next, or to `null` when
+there are none.
+
 ## Plugins
 
 The entry of a `node:http` bot runs unchanged. The generated server entry registers the listen host of
