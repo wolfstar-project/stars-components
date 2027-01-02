@@ -3,7 +3,15 @@ import { dirname, extname, join, relative, resolve } from 'node:path';
 import type { BuilderContext, ResolvedStarsConfig } from '@wolfstar/schema';
 import type { Nitro, NitroConfig } from 'nitro/types';
 import type { InlineConfig, PluginOption, UserConfig } from 'vite';
-import { autoImportsPlugin, defaultBuilderContext, listSources, SOURCE_EXTENSIONS, toArray, type ViteModule } from '@wolfstar/vite-server/internal';
+import {
+	autoImportsPlugin,
+	copyOptions,
+	defaultBuilderContext,
+	listSources,
+	SOURCE_EXTENSIONS,
+	toArray,
+	type ViteModule
+} from '@wolfstar/vite-server/internal';
 
 export const NITRO_ENTRY_ID = '#stars/nitro-entry';
 export const NITRO_PIECES_ID = '#stars/nitro-pieces';
@@ -23,7 +31,7 @@ export function defineNitroConfig(config: NitroConfig): NitroConfig {
 }
 
 export function createNitroConfig(config: ResolvedStarsConfig, hooks: Pick<NitroHooks, 'initNitro'> = {}): NitroConfig {
-	const { preset, ...raw } = config.experimental.nitro as Omit<NitroConfig, 'preset'> & { preset: string | null };
+	const { preset, ...raw } = copyOptions(config.experimental.nitro) as Omit<NitroConfig, 'preset'> & { preset: string | null };
 	// Known once Nitro is created, when it detected the host:
 	let resolved: Nitro['options'] | undefined;
 	const options: NitroConfig = {
@@ -131,7 +139,7 @@ export async function createNitroViteConfig(
 		}
 	});
 	await hooks.configureNitro?.(nitroConfig);
-	const inline = config.vite as UserConfig;
+	const inline = copyOptions(config.vite) as UserConfig;
 	const options: InlineConfig = {
 		...inline,
 		root: config.root,

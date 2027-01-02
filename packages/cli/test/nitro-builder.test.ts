@@ -165,6 +165,31 @@ describe('NitroBuilder', () => {
 		expect(await (await server.fetch(new Request('http://localhost/'))).text()).toBe('a hook');
 	});
 
+	test('a hook that changes the options in place starts from `stars.config` in every build', async () => {
+		fixture = await createNitroFixture();
+		const config = await loadStarsConfig({ cwd: fixture.root, env: {} });
+		Object.assign(config.experimental.nitro, { runtimeConfig: { nested: { names: ['ours'] } } });
+		Object.assign(config.vite, { resolve: { conditions: ['ours'] } });
+		const hooks = createStarsHooks(config);
+		const seen: unknown[] = [];
+		hooks.hook('nitro:config', (options) => {
+			const { names } = (options.runtimeConfig as { nested: { names: string[] } }).nested;
+			seen.push([...names]);
+			names.push('a module');
+		});
+		hooks.hook('vite:extendConfig', (options) => {
+			const { conditions } = options.resolve as { conditions: string[] };
+			seen.push([...conditions]);
+			conditions.push('a module');
+		});
+
+		const builder = new NitroBuilder(config, hooks);
+		await builder.build();
+		await builder.build();
+
+		expect(seen).toEqual([['ours'], ['ours'], ['ours'], ['ours']]);
+	});
+
 	test('reports a failed build instead of throwing', async () => {
 		fixture = await createNitroFixture();
 		await writeFile(join(fixture.root, 'src', 'main.ts'), 'this is not valid typescript {{{\n');

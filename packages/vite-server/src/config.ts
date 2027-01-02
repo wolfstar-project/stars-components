@@ -50,7 +50,7 @@ export function createViteConfig(config: ResolvedStarsConfig, context: BuilderCo
 			options.resolve.tsconfigPaths ??= true;
 		}
 	};
-	const inline = config.vite as UserConfig;
+	const inline = copyOptions(config.vite) as UserConfig;
 	return {
 		...inline,
 		root: config.root,
@@ -88,4 +88,20 @@ export async function listSources(
 
 export function toArray<T>(value: T | T[] | undefined): T[] {
 	return value === undefined ? [] : Array.isArray(value) ? value : [value];
+}
+
+/**
+ * Copies the objects and the lists of a configuration, at any depth, so a hook that changes them in place does not change
+ * `stars.config`, which the next build of a watch reads again. What a list holds, and an object with a function (a plugin,
+ * a logger), is the same one.
+ */
+export function copyOptions<T>(value: T): T {
+	if (Array.isArray(value)) return [...value] as T;
+	if (!isOptions(value)) return value;
+	return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, copyOptions(entry)])) as T;
+}
+
+function isOptions(value: unknown): value is Record<string, unknown> {
+	if (typeof value !== 'object' || value === null || Object.getPrototypeOf(value) !== Object.prototype) return false;
+	return !Object.values(value).some((entry) => typeof entry === 'function');
 }
