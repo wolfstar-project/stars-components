@@ -60,27 +60,27 @@ export default async function start() {
 }
 ```
 
-Run the client in a Durable Object. Nitro exports the class, and declaring its binding is enough: the Worker then
-forwards every request to one instance.
+Run the client in a Durable Object with [`@wolfstar/cloudflare`](https://npmx.dev/package/@wolfstar/cloudflare). The
+Worker then forwards every request to one instance, and never loads the project:
 
 ```typescript
 export default defineConfig({
-	nitro: {
-		preset: 'cloudflare-module',
-		cloudflare: {
-			wrangler: {
-				durable_objects: { bindings: [{ name: '$DurableObject', class_name: '$DurableObject' }] },
-				migrations: [{ tag: 'v1', new_sqlite_classes: ['$DurableObject'] }]
-			}
-		}
-	}
+	modules: ['@wolfstar/cloudflare'],
+	nitro: { preset: 'cloudflare-module' },
+	cloudflare: { durableObject: true }
 });
 ```
 
-Without the binding the client runs in the Worker, which has two limits:
+Without it the client runs in the Worker, which has two limits:
 
 - What a command does after its reply may be cancelled.
 - A connection opened by one request (Redis, PostgreSQL) cannot be used by another.
+
+With a Durable Object or a Hyperdrive in the `wrangler` options, the entry is loaded with the first request. An entry that
+fails to load is then a 503 with the error in the logs, and not a deploy that is refused.
+
+`varlock/auto-load` and `zlib-sync` are empty modules in a build for Cloudflare. The first runs a CLI, and the variables
+and secrets of a Worker are in `process.env` already. The second is an optional native module.
 
 The modules the entry imports, and the pieces, must do no I/O and start no timer when they are evaluated. Move that work
 into the function. The gateway connection, the sharder and the scheduled tasks still need a process that stays alive.

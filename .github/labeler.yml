@@ -10,6 +10,12 @@ packages:env-utilities:
                 - packages/env-utilities/*
                 - packages/env-utilities/**/*
 
+packages:cloudflare:
+    - changed-files:
+          - any-glob-to-any-file:
+                - packages/cloudflare/*
+                - packages/cloudflare/**/*
+
 packages:experiments:
     - changed-files:
           - any-glob-to-any-file:

@@ -25,7 +25,7 @@ export function defineNitroConfig(config: NitroConfig): NitroConfig {
 export function createNitroConfig(config: ResolvedStarsConfig, hooks: Pick<NitroHooks, 'initNitro'> = {}): NitroConfig {
 	const { preset, ...raw } = config.experimental.nitro as Omit<NitroConfig, 'preset'> & { preset: string | null };
 	// Known once Nitro is created, when it detected the host:
-	let resolvedPreset: string | undefined;
+	let resolved: Nitro['options'] | undefined;
 	const options: NitroConfig = {
 		...raw,
 		rootDir: config.root,
@@ -37,7 +37,7 @@ export function createNitroConfig(config: ResolvedStarsConfig, hooks: Pick<Nitro
 			{
 				name: 'stars:preset',
 				setup(nitro) {
-					resolvedPreset = nitro.options.preset;
+					resolved = nitro.options;
 					return hooks.initNitro?.(nitro);
 				}
 			}
@@ -50,7 +50,11 @@ export function createNitroConfig(config: ResolvedStarsConfig, hooks: Pick<Nitro
 		virtual: {
 			...raw.virtual,
 			// Read when Nitro asks for it: by then it resolved the preset, which `configureNitro` may have changed.
-			[NITRO_ENTRY_ID]: () => createNitroEntry(config.entry, { startOnRequest: isCloudflarePreset(resolvedPreset ?? options.preset) }),
+			[NITRO_ENTRY_ID]: () => {
+				const { preset, cloudflare } = resolved ?? options;
+				if (!isCloudflarePreset(preset)) return createNitroEntry(config.entry);
+				return createNitroEntry(config.entry, { startOnRequest: true, loadOnRequest: isLoadedOnRequest(cloudflare?.wrangler) });
+			},
 			[NITRO_PIECES_ID]: () => createNitroPieces(config),
 			[NITRO_LOCALES_ID]: () => createNitroLocales(config),
 			[NITRO_ERROR_HANDLER_ID]: () =>
@@ -83,6 +87,32 @@ function isCloudflarePreset(preset: string | undefined): boolean {
 	return /^cloudflare[-_]/.test(preset ?? '');
 }
 
+/**
+ * Whether the project is only loaded by a request. With a Durable Object, the Worker in front forwards every request and
+ * never needs it, and what Cloudflare measures at upload (a Worker has to start within a second of CPU) stays small. With
+ * a Hyperdrive, a module of the project may read the address of its database, which only a request can.
+ */
+function isLoadedOnRequest(wrangler: NonNullable<NitroConfig['cloudflare']>['wrangler']): boolean {
+	return (wrangler?.durable_objects?.bindings ?? []).some(({ name }) => name === '$DurableObject') || (wrangler?.hyperdrive ?? []).length > 0;
+}
+
+/**
+ * Modules a Worker cannot run and does not need, which every build for Cloudflare replaces with an empty one:
+ * `varlock/auto-load` runs a CLI, where the variables and the secrets of a Worker are in `process.env` already, and
+ * `zlib-sync` is an optional native module of a gateway connection.
+ */
+const CLOUDFLARE_STUBS: ReadonlySet<string> = new Set(['varlock/auto-load', 'zlib-sync']);
+const EMPTY_MODULE_ID = '\0stars:empty';
+
+function cloudflareStubsPlugin(getPreset: () => string | undefined): object {
+	return {
+		name: 'stars:cloudflare-stubs',
+		enforce: 'pre',
+		resolveId: (id: string) => (CLOUDFLARE_STUBS.has(id) && isCloudflarePreset(getPreset()) ? EMPTY_MODULE_ID : null),
+		load: (id: string) => (id === EMPTY_MODULE_ID ? { code: 'export default undefined;', moduleSideEffects: false } : null)
+	};
+}
+
 export async function createNitroViteConfig(
 	config: ResolvedStarsConfig,
 	context: BuilderContext = defaultBuilderContext,
@@ -93,7 +123,13 @@ export async function createNitroViteConfig(
 		context.importFromProject<ViteModule>(config.root, 'vite', 'Install it with `pnpm add -D vite`.'),
 		context.importFromProject<NitroViteModule>(config.root, 'nitro/vite', 'Install it with `pnpm add -D nitro`.')
 	]);
-	const nitroConfig = createNitroConfig(config, hooks);
+	let preset: string | undefined;
+	const nitroConfig = createNitroConfig(config, {
+		initNitro(nitro) {
+			({ preset } = nitro.options);
+			return hooks.initNitro?.(nitro);
+		}
+	});
 	await hooks.configureNitro?.(nitroConfig);
 	const inline = config.vite as UserConfig;
 	const options: InlineConfig = {
@@ -104,6 +140,7 @@ export async function createNitroViteConfig(
 		plugins: [
 			context.pluginRegistrations(config),
 			autoImportsPlugin(config, context),
+			cloudflareStubsPlugin(() => preset),
 			...toArray(inline.plugins),
 			...nitro.nitro(nitroConfig)
 		] as unknown as PluginOption[]
@@ -191,9 +228,10 @@ async function listLocales(directory: string): Promise<string[]> {
  * at startup, or with the first request when `startOnRequest` is set. The Cloudflare presets need that: Workers refuse
  * timers, random values and I/O while a module is evaluated, even one a handler imports, and a client starts timers when
  * it is made. A start that fails is logged, answered with a 503 that
- * does not say why (the signature of the request is not verified yet), and tried again by the next request. When the Worker has a binding to Nitro's
- * `$DurableObject` class, its requests are forwarded to one instance, and the client is made there: a Worker cannot use a
- * connection (Redis, PostgreSQL) that another request opened, a Durable Object can.
+ * does not say why (the signature of the request is not verified yet), and tried again by the next request. When the
+ * Worker has a binding to Nitro's `$DurableObject` class, its requests are forwarded to one instance, and the client is
+ * made there: a Worker cannot use a connection (Redis, PostgreSQL) that another request opened, a Durable Object can.
+ * With `loadOnRequest` the entry itself is imported by the request that starts the client, whatever it exports.
  *
  * The host carries the pieces of the project too (`#stars/nitro-pieces`), which `client.load()` loads when it is given no
  * directory, and its translations (`#stars/nitro-locales`), which `getBundledLocales()` gives to an i18n plugin.
@@ -216,7 +254,10 @@ async function listLocales(directory: string): Promise<string[]> {
  * `nitro/app` is imported dynamically: Nitro's routing imports this entry, so a static import is a cycle. In the
  * `cloudflare-module` preset the routing then reads the entry before it exists, and every request gets a 404.
  */
-export function createNitroEntry(entry: string, { startOnRequest = false }: { startOnRequest?: boolean } = {}): string {
+export function createNitroEntry(
+	entry: string,
+	{ startOnRequest = false, loadOnRequest = false }: { startOnRequest?: boolean; loadOnRequest?: boolean } = {}
+): string {
 	return [
 		`import pieces from ${JSON.stringify(NITRO_PIECES_ID)};`,
 		// Not awaited, or the cycle would never settle. Loaded at startup, so a signal handler never has to read a file.
@@ -252,43 +293,59 @@ export function createNitroEntry(entry: string, { startOnRequest = false }: { st
 		'	}',
 		'};',
 		'globalThis[Symbol.for("stars:listen-host")] = host;',
-		`const { default: exported } = await import(${JSON.stringify(entry)});`,
-		'const isStart = host.client === null && typeof exported === "function" && typeof exported.fetch !== "function";',
+		`const load = async () => (await import(${JSON.stringify(entry)})).default;`,
+		'const isStartFunction = (exported) => host.client === null && typeof exported === "function" && typeof exported.fetch !== "function";',
+		...(loadOnRequest ? [] : ['const exported = await load();', 'const isStart = isStartFunction(exported);']),
 		'const serve = (client, request) => (host.client === null ? client.fetch(request) : client.fetch(request, { postPath: host.postPath }));',
 		'const adopted = async (client) => {',
 		'	if (typeof client?.fetch !== "function") throw new TypeError("The Stars Nitro entry must call client.listen(), or default-export an object with fetch(request) or a function that returns one.");',
 		'	if (host.client === null && typeof client.afterListen === "function") await client.afterListen();',
 		'	return client;',
 		'};',
-		...(startOnRequest ? ON_REQUEST : ['const fetchOnRequest = null;']),
-		'let client;',
-		'if (!fetchOnRequest) {',
-		'	const made = isStart ? await exported() : exported;',
-		'	client = host.client ?? made;',
-		'	const cluster = proc?.getBuiltinModule?.("node:cluster");',
-		'	if (typeof client?.fetch !== "function" && cluster?.isPrimary && Object.keys(cluster.workers ?? {}).length > 0) {',
-		'		proc.once("beforeExit", (code) => proc.exit(code));',
-		'		await new Promise(() => {});',
-		'	}',
-		'	await adopted(client);',
-		'	if (proc) {',
-		'		const projectHandles = (signal) => proc.listeners(signal).some((listener) => !listenersBefore.get(signal).has(listener));',
-		'		ownedSignals = new Set(Object.keys(exitSignals).filter(projectHandles));',
-		'		for (const signal of Object.keys(exitSignals)) proc.on(signal, onExitSignal);',
-		'	}',
-		'}',
-		'export default { node: { exclusive: false }, fetch: fetchOnRequest ?? ((request) => serve(client, request)) };'
+		...(startOnRequest || loadOnRequest ? onRequest(loadOnRequest) : ['const fetchOnRequest = null;']),
+		// The project is not loaded yet, and there is nothing else to run at startup:
+		...(loadOnRequest ? ['export default { fetch: fetchOnRequest };'] : AT_STARTUP)
 	].join('\n');
 }
 
-const ON_REQUEST = [
+/** Makes the client while the server starts, unless a request does, and handles the signals that end the process. */
+const AT_STARTUP = [
+	'let client;',
+	'if (!fetchOnRequest) {',
+	'	const made = isStart ? await exported() : exported;',
+	'	client = host.client ?? made;',
+	'	const cluster = proc?.getBuiltinModule?.("node:cluster");',
+	'	if (typeof client?.fetch !== "function" && cluster?.isPrimary && Object.keys(cluster.workers ?? {}).length > 0) {',
+	'		proc.once("beforeExit", (code) => proc.exit(code));',
+	'		await new Promise(() => {});',
+	'	}',
+	'	await adopted(client);',
+	'	if (proc) {',
+	'		const projectHandles = (signal) => proc.listeners(signal).some((listener) => !listenersBefore.get(signal).has(listener));',
+	'		ownedSignals = new Set(Object.keys(exitSignals).filter(projectHandles));',
+	'		for (const signal of Object.keys(exitSignals)) proc.on(signal, onExitSignal);',
+	'	}',
+	'}',
+	'export default { node: { exclusive: false }, fetch: fetchOnRequest ?? ((request) => serve(client, request)) };'
+];
+
+/** Makes the client with the first request, and loads the project with it when `load` is set. */
+const onRequest = (load: boolean): string[] => [
 	'let starting;',
-	'const start = () => (starting ??= Promise.resolve().then(exported).then((made) => adopted(host.client ?? made)).catch((error) => {',
+	...(load
+		? [
+				'const make = async () => {',
+				'	const exported = await load();',
+				'	return isStartFunction(exported) ? exported() : exported;',
+				'};',
+				'const start = () => (starting ??= make().then((made) => adopted(host.client ?? made)).catch((error) => {'
+			]
+		: ['const start = () => (starting ??= Promise.resolve().then(exported).then((made) => adopted(host.client ?? made)).catch((error) => {']),
 	'	starting = undefined;',
 	'	host.client = null;',
 	'	throw error;',
 	'}));',
-	'const fetchOnRequest = isStart && (async (request) => {',
+	`const fetchOnRequest = ${load ? '' : 'isStart && '}(async (request) => {`,
 	'	const { env, context } = request.runtime?.cloudflare ?? {};',
 	'	const objects = env?.$DurableObject;',
 	// The context of a request in the Durable Object itself is its state, which has the storage:
@@ -299,5 +356,5 @@ const ON_REQUEST = [
 	'	});',
 	'	if (client === null) return Response.json({ message: "Service Unavailable" }, { status: 503 });',
 	'	return serve(client, request);',
-	'}) || null;'
+	`})${load ? '' : ' || null'};`
 ];
