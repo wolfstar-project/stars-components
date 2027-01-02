@@ -1,3 +1,4 @@
+import { relative } from 'node:path';
 import { displayPath } from '@wolfstar/schema';
 import { defineCommand } from 'citty';
 import { createColors } from 'colorette';
@@ -47,10 +48,12 @@ export async function runBuild(options: BuildTaskOptions): Promise<void> {
 	if (!outcome.ok) {
 		throw cliDiagnostics.BUILD_FAILED({ message: outcome.message ?? '' });
 	}
-	new Locales(config).copy();
+	// A Nitro preset may have a directory of its own, and its build has the locales in the bundle:
+	const { output } = outcome;
+	if (output === undefined || !relative(config.build.outDir, output).startsWith('..')) new Locales(config).copy();
 
 	stdout.write(
-		`${colors.dim('stars')} ${colors.green(`built in ${outcome.durationMs}ms`)} → ${displayPath(config.root, outcome.output ?? config.build.output)}\n`
+		`${colors.dim('stars')} ${colors.green(`built in ${outcome.durationMs}ms`)} → ${displayPath(config.root, output ?? config.build.output)}\n`
 	);
 }
 
