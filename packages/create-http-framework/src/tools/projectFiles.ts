@@ -345,13 +345,19 @@ function registersEnvFromConfig(ctx: ProjectContext): boolean {
 	return ctx.language === 'ts' && (ctx.buildTool === 'tsdown' || ctx.buildTool === 'vite');
 }
 
+/**
+ * The Workers runtime a generated project starts from. Without a date Nitro writes the day of the build, and a local
+ * Wrangler refuses one that is after its own release.
+ */
+const COMPATIBILITY_DATE = '2026-12-01';
+
 function writeStarsConfig(targetDir: string, ctx: ProjectContext): void {
 	const isJs = ctx.language === 'js';
 	const usesTsc = !isJs && (ctx.buildTool === 'tsc6' || ctx.buildTool === 'tsc7');
 	const parts = usesTsc ? ["build: { tool: 'tsc' }", 'env: false'] : isJs ? ['env: false'] : [];
 	if (ctx.varlockLoader && registersEnvFromConfig(ctx)) parts.push("env: { loader: 'varlock' }");
 	if (!isJs && isViteBuild(ctx.buildTool)) {
-		if (isCloudflareBuild(ctx)) parts.push("nitro: { preset: 'cloudflare-module' }");
+		if (isCloudflareBuild(ctx)) parts.push(`nitro: { preset: 'cloudflare-module', compatibilityDate: '${COMPATIBILITY_DATE}' }`);
 		// With no preset, a build is a Node server, or what the hosting platform it runs on needs.
 		else if (isNitroBuild(ctx.buildTool)) parts.push('nitro: {}');
 		else parts.push("build: { tool: 'vite' }", 'experimental: { enableVite: true }');

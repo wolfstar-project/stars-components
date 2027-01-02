@@ -46,7 +46,7 @@ The project is built with [Vite](https://vite.dev), and the commands are loaded 
 4. Set the address of the Worker as the **Interactions Endpoint URL** of the application.
 5. Run `npx stars commands deploy` to register the commands. It reads `DISCORD_TOKEN` and `DISCORD_CLIENT_ID` from `.env`.
 
-After `npm run build`, `npm run preview` runs the Worker on your machine with the variables in `.env`.
+After `npm run build`, `npm run preview` runs the Worker on your machine with the variables in `.env`. `compatibilityDate` in `stars.config.ts` picks the version of the Workers runtime.
 
 A Worker may stop what a command does after its reply, and cannot use a connection that another request opened. If the bot needs either (a database, Redis), add `cloudflare: { durableObject: true }` to `stars.config.ts` to run the client in a Durable Object.
 {{else}}

@@ -446,7 +446,9 @@ describe('vite build tools', () => {
 		test('GIVEN the Cloudflare preset THEN stars.config.ts has it', async () => {
 			writeProjectFiles(target, makeContext({ buildTool: 'vite-nitro', preset: 'cloudflare-module' }));
 
-			expect(await readFile(join(target, 'stars.config.ts'), 'utf-8')).toContain("defineConfig({ nitro: { preset: 'cloudflare-module' } })");
+			expect(await readFile(join(target, 'stars.config.ts'), 'utf-8')).toContain(
+				"defineConfig({ nitro: { preset: 'cloudflare-module', compatibilityDate: '2026-12-01' } })"
+			);
 		});
 
 		test('GIVEN JavaScript THEN a vite selection never reaches stars.config.js', async () => {
