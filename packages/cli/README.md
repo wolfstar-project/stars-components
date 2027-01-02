@@ -346,6 +346,8 @@ stars commands deploy --guild 1234 --yes
 Commands are declared with builders and decorators that only exist once the bot's modules ran, so `stars` asks the
 bot: it starts the built entry (run `stars build` first) with the dev bridge, which loads the pieces, reports the
 registry and exits before the bot listens or talks to Discord. This needs `@wolfstar/http-framework` 6.1 or later.
+A Nitro project needs no `stars build` first: `stars` builds it for Node.js in `.stars/commands`, whatever its preset is,
+and leaves the output of `stars build` alone.
 The bot is started as `stars dev` would start it (the same env files, after the `env:options` hook), in the
 `NODE_ENV` of the caller, `development` when unset: run `NODE_ENV=production stars commands deploy` to deploy what a
 production start registers. It is not a dev session, so `STARS_DEV` is not set.
@@ -580,6 +582,9 @@ The [preset](https://nitro.build/deploy) says which host the build is for. The f
 
 The output goes to `.output/`, or to the directory the host deploys when the preset has one (`.vercel/output`,
 `.netlify`). `build.outDir` takes its place.
+
+For Cloudflare Workers, `cloudflare: { durableObject: true, hyperdrive: { DATABASE_URL: '<id>' } }` runs the client in a
+Durable Object and connects Hyperdrive. See [`@wolfstar/nitro-server`](../nitro-server#cloudflare-workers).
 
 `stars dev` always runs the bot on Node, whatever the preset. `experimental.enableNitro` with `experimental.nitro` still
 works, but not next to the top-level `nitro`.

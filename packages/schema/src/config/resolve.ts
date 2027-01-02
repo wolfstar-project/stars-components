@@ -138,6 +138,12 @@ export interface ResolvedNitroConfig {
 	readonly preset: string | null;
 }
 
+export interface ResolvedCloudflareConfig {
+	readonly durableObject: boolean;
+	/** The ID of the Hyperdrive behind each environment variable. */
+	readonly hyperdrive: Readonly<Record<string, string>>;
+}
+
 export interface ResolvedExperimentalConfig {
 	readonly enableVite: boolean;
 	readonly enableExternalVite: boolean;
@@ -199,6 +205,7 @@ export interface ResolvedStarsConfig {
 	/** What the installed modules contributed. Empty until the CLI ran their `setup`. */
 	readonly runtime: ModulesRuntime;
 	readonly experimental: ResolvedExperimentalConfig;
+	readonly cloudflare: ResolvedCloudflareConfig;
 	readonly future: ResolvedFutureConfig;
 	/** Raw options merged into `vite.config.*`. */
 	readonly vite: Readonly<Record<string, unknown>>;
@@ -288,6 +295,7 @@ export function resolveStarsConfig(options: ResolveConfigOptions): ResolvedStars
 
 	const packageJson = readPackageJson(root, validator);
 	const experimental = resolveExperimental(config.experimental ?? {}, config.nitro, options.nitroPreset, env, validator);
+	const cloudflare = resolveCloudflare(config.cloudflare, experimental.enableNitro, validator);
 	const future = resolveFuture(config.future ?? {}, validator, warnings);
 	const entry = resolveEntry(root, validator.string(config.entry, 'entry'), validator);
 	// The tool-specific blocks are read before the build so a project that only declares `tsdown: {}` still resolves
@@ -342,6 +350,7 @@ export function resolveStarsConfig(options: ResolveConfigOptions): ResolvedStars
 		moduleOptions,
 		runtime: EMPTY_MODULES_RUNTIME,
 		experimental,
+		cloudflare,
 		future,
 		vite,
 		tsdown,
@@ -557,6 +566,18 @@ function resolveExperimental(
 		enableNitro,
 		// The order of `nuxt build`. An empty variable counts as unset, as in Nitro itself:
 		nitro: { ...options, preset: hostPreset || env.NITRO_PRESET || env.SERVER_PRESET || configured || null }
+	};
+}
+
+function resolveCloudflare(config: unknown, enableNitro: boolean, validator: Validator): ResolvedCloudflareConfig {
+	const options = validator.plainObject(config, 'cloudflare');
+	if (options === undefined) return { durableObject: false, hyperdrive: {} };
+
+	validator.knownKeys(options, 'cloudflare', ['durableObject', 'hyperdrive']);
+	if (!enableNitro) throw validator.error(configDiagnostics.CLOUDFLARE_OPTIONS_REQUIRE_NITRO, {});
+	return {
+		durableObject: validator.boolean(options.durableObject, 'cloudflare.durableObject') ?? false,
+		hyperdrive: validator.stringRecord(options.hyperdrive, 'cloudflare.hyperdrive') ?? {}
 	};
 }
 

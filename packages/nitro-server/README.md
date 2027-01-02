@@ -60,21 +60,52 @@ export default async function start() {
 }
 ```
 
-Run the client in a Durable Object with [`@wolfstar/cloudflare`](https://npmx.dev/package/@wolfstar/cloudflare). The
-Worker then forwards every request to one instance, and never loads the project:
+Two options of `stars.config` replace the `wrangler` ones. The other presets and `stars dev` ignore them, so the same
+project still runs on a server:
 
 ```typescript
 export default defineConfig({
-	modules: ['@wolfstar/cloudflare'],
 	nitro: { preset: 'cloudflare-module' },
-	cloudflare: { durableObject: true }
+	cloudflare: {
+		durableObject: true,
+		hyperdrive: { DATABASE_URL: '<hyperdrive id>' }
+	}
 });
 ```
+
+Then build and deploy:
+
+```bash
+pnpm stars build
+pnpm exec wrangler deploy -c .output/server/wrangler.json
+```
+
+### `cloudflare.durableObject`
 
 Without it the client runs in the Worker, which has two limits:
 
 - What a command does after its reply may be cancelled.
 - A connection opened by one request (Redis, PostgreSQL) cannot be used by another.
+
+With it the client runs in a Durable Object, and the Worker forwards every request to one instance. The build declares the
+binding and the migration of the class Nitro exports.
+
+If `nitro.cloudflare.wrangler.migrations` has migrations of your own, one of them must create `$DurableObject`, and the
+build adds none. Cloudflare skips a migration that is placed before the last one it applied, so the order matters:
+
+- If you turn `durableObject` on for a Worker that has migrations, add `{ tag: 'stars-v1', new_sqlite_classes: ['$DurableObject'] }` last.
+- If you add your first migration to a Worker that has `durableObject`, put that same entry first.
+
+### `cloudflare.hyperdrive`
+
+Hyperdrive keeps the connections to your database close to it. The build declares a binding named
+`HYPERDRIVE_<variable>`. It sets the variable before your project is loaded, so your code reads `process.env.DATABASE_URL`
+as on a server.
+
+With `wrangler dev`, give the address of the local database in
+`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_DATABASE_URL`.
+
+### What the build changes
 
 With a Durable Object or a Hyperdrive in the `wrangler` options, the entry is loaded with the first request. An entry that
 fails to load is then a 503 with the error in the logs, and not a deploy that is refused.

@@ -21,6 +21,7 @@ export const BUILT_IN_CONFIG_KEYS = [
 	'modules',
 	'experimental',
 	'nitro',
+	'cloudflare',
 	'future',
 	'vite',
 	'tsdown'

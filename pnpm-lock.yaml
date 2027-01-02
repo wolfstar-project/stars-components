@@ -782,34 +782,6 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.15.21)(@vitest/coverage-v8@5.1.2)(vite@8.4.6(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1))
 
-  packages/cloudflare:
-    dependencies:
-      '@wolfstar/kit':
-        specifier: workspace:^
-        version: link:../kit
-      '@wolfstar/schema':
-        specifier: workspace:^
-        version: link:../schema
-    devDependencies:
-      '@vitest/coverage-v8':
-        specifier: ^5.1.2
-        version: 5.1.2(vitest@5.1.2)
-      golar:
-        specifier: ^0.1.11
-        version: 0.1.11
-      nitro:
-        specifier: ^3.0.26122300
-        version: 3.0.26122300
-      tsdown:
-        specifier: ^0.23.13
-        version: 0.23.13(@arethetypeswrong/core@0.18.5)(publint@0.3.25)(typescript@7.0.2)(unrun@0.3.1)
-      typescript:
-        specifier: ~7.0.2
-        version: 7.0.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.15.21)(@vitest/coverage-v8@5.1.2)(vite@8.4.6(@types/node@22.15.21)(jiti@2.7.0)(yaml@2.9.1))
-
   packages/create-http-framework:
     dependencies:
       '@clack/prompts':

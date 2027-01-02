@@ -9,6 +9,7 @@ import { NitroBuilder } from '../src/builders/nitro.js';
 import { runDev } from '../src/commands/dev.js';
 import { ExitCode } from '../src/utils/errors.js';
 import { loadProject } from '../src/utils/hooks.js';
+import { readLocalCommands } from '../src/utils/local-commands.js';
 import { waitFor } from './helpers.js';
 
 /**
@@ -340,6 +341,60 @@ export class PlainCommand extends Command {
 	});
 });
 
+describe('the commands of a Nitro project', () => {
+	const PING = { global: [expect.objectContaining({ name: 'ping' })], guilds: {} };
+	const read = async (fixture: NitroFixture) => {
+		const { config, hooks } = await loadProject({ cwd: fixture.root, env: {} });
+		for (const [name, value] of Object.entries(DISCORD_ENV)) vi.stubEnv(name, value);
+		try {
+			return await readLocalCommands(config, { hooks });
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	};
+
+	test('are read from a project that is built for a Worker, whose own build stays', async () => {
+		const fixture = await createFixture({
+			preset: 'cloudflare-module',
+			files: {
+				'.output/server/index.mjs': 'the Worker',
+				'src/main.ts': `import { Client } from '@wolfstar/http-framework';
+export default async function start() {
+	const client = new Client();
+	await client.load();
+	await client.listen({ port: 3000 });
+	throw new Error('the client was served');
+}
+`
+			}
+		});
+		try {
+			expect(await read(fixture)).toEqual(PING);
+			expect(await readFile(join(fixture.root, '.output', 'server', 'index.mjs'), 'utf-8')).toBe('the Worker');
+		} finally {
+			await fixture.cleanup();
+		}
+	}, 60_000);
+
+	test('are read from an entry that default-exports its client', async () => {
+		const fixture = await createFixture();
+		try {
+			expect(await read(fixture)).toEqual(PING);
+		} finally {
+			await fixture.cleanup();
+		}
+	}, 60_000);
+
+	test('GIVEN a project that does not build THEN says why', async () => {
+		const fixture = await createFixture({ files: { 'src/main.ts': "import './missing.js';" } });
+		try {
+			await expect(read(fixture)).rejects.toMatchObject({ message: expect.stringContaining('could not be built for Node.js') });
+		} finally {
+			await fixture.cleanup();
+		}
+	}, 60_000);
+});
+
 test('a Nitro build carries the translations of the project and of its modules', async () => {
 	const fixture = await createFixture({
 		config: "modules: ['i18n-module'],",
@@ -566,8 +621,7 @@ ${START}`;
 		async (_name, durableObject) => {
 			const entry = `globalThis.__database = process.env.STARS_E2E_DATABASE;\n${START}`;
 			const options = { durableObject, hyperdrive: { STARS_E2E_DATABASE: 'hyperdrive-id' } };
-			const module = join(import.meta.dirname, '../../cloudflare/src/module.ts');
-			const worker = await buildWorker(entry, {}, `modules: [${JSON.stringify(module)}], cloudflare: ${JSON.stringify(options)},`);
+			const worker = await buildWorker(entry, {}, `cloudflare: ${JSON.stringify(options)},`);
 			const loaded = globalThis as { __database?: string };
 			vi.stubEnv('STARS_E2E_DATABASE', undefined);
 			try {

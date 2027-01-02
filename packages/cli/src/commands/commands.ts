@@ -144,7 +144,7 @@ async function compare(options: CommandsDiffOptions): Promise<{
 	// What the bot is started with: `env:options` (and varlock) may pick other env files than the defaults.
 	const config = withProjectEnv(await applyEnvOptions(project.config, project.hooks));
 	const { client, guild } = connectTo(config, options);
-	const snapshot = options.local ?? (await readLocalCommands(config));
+	const snapshot = options.local ?? (await readLocalCommands(config, { hooks: project.hooks }));
 	const local = guild === null ? snapshot.global : (snapshot.guilds[guild] ?? []);
 	const deployed = (await client.listCommands(guild)) as unknown as CommandData[];
 	// Seen from Discord: what a deploy would add to, change in and remove from the deployed commands.

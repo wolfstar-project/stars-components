@@ -2,13 +2,18 @@ import type { ResolvedStarsConfig } from '@wolfstar/schema';
 import { displayPath } from '@wolfstar/schema';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { createBuilder } from '../builders/index.js';
 import { BRIDGE_FRAMEWORK_VERSION, bridgeImportArgs, DUMP_ENV, parseBridgeMessage, type CommandSnapshot } from '../dev/bridge.js';
 import { cliDiagnostics } from './diagnostics.js';
 import { envImportArgs, moduleImportArgs } from './env-import.js';
+import type { StarsHookable } from './hooks.js';
 
 export interface ReadLocalCommandsOptions {
 	/** Milliseconds the bot gets to load its pieces. */
 	timeout?: number;
+	/** The hooks of the project, for the build a Nitro project needs. */
+	hooks?: StarsHookable;
 }
 
 /**
@@ -18,10 +23,17 @@ export interface ReadLocalCommandsOptions {
  * running them knows the answer. This starts the built bot with the dev bridge in its "dump" mode: it loads its
  * pieces, reports its registry over IPC and exits before it listens or talks to Discord.
  *
+ * A Nitro project is built here first: its own build may be for a host Node cannot run (a Worker).
+ *
  * It is a plain start of the bot, not a `stars dev` session: `STARS_DEV` is not set, so commands a project only
  * registers while developing are not part of what `stars commands deploy` deploys.
  */
 export async function readLocalCommands(config: ResolvedStarsConfig, options: ReadLocalCommandsOptions = {}): Promise<CommandSnapshot> {
+	if (config.experimental.enableNitro && !config.experimental.enableExternalVite) {
+		// The entry of this build reports the commands itself, so nothing is preloaded.
+		return dumpCommands(await buildForNode(config, options.hooks), [], options);
+	}
+
 	if (!existsSync(config.build.output)) {
 		throw cliDiagnostics.LOCAL_COMMANDS_UNAVAILABLE({
 			reason: `${displayPath(config.root, config.build.output)} does not exist`,
@@ -37,6 +49,31 @@ export async function readLocalCommands(config: ResolvedStarsConfig, options: Re
 		});
 	}
 
+	return dumpCommands(config, bridge, options);
+}
+
+/** Builds a Nitro project as a Node server, in a directory of its own so the output of `stars build` stays. */
+async function buildForNode(config: ResolvedStarsConfig, hooks?: StarsHookable): Promise<ResolvedStarsConfig> {
+	const outDir = join(config.root, '.stars', 'commands');
+	const node: ResolvedStarsConfig = {
+		...config,
+		build: { ...config.build, outDir, output: join(outDir, 'server', 'index.mjs') },
+		// Only errors are logged: `--json` prints to the same output.
+		vite: { ...config.vite, logLevel: 'error' },
+		experimental: { ...config.experimental, nitro: { ...config.experimental.nitro, preset: 'node-server', logLevel: 1 } }
+	};
+	const builder = await createBuilder(node, hooks);
+	const outcome = await builder.build();
+	if (!outcome.ok) {
+		throw cliDiagnostics.LOCAL_COMMANDS_UNAVAILABLE({
+			reason: `the project could not be built for Node.js (${outcome.message ?? 'unknown error'})`,
+			fix: 'Check that `stars build --preset node-server` works.'
+		});
+	}
+	return node;
+}
+
+function dumpCommands(config: ResolvedStarsConfig, bridge: readonly string[], options: ReadLocalCommandsOptions): Promise<CommandSnapshot> {
 	const child = spawn(
 		process.execPath,
 		[...envImportArgs(config), ...moduleImportArgs(config), ...bridge, ...config.dev.nodeArgs, config.build.output, ...config.dev.args],

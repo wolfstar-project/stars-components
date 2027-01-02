@@ -43,7 +43,6 @@ jobs:
                       revert
                   scopes: |
                       cli
-                      cloudflare
                       create-http-framework
                       decorators
                       discord-utilities
