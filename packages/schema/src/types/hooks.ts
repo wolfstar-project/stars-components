@@ -1,6 +1,6 @@
 import type { ResolvedStarsConfig } from '../config/resolve.js';
 import type { Builder, BuildOutcome } from './builder.js';
-import type { StarsEnvSetupOptions } from './config.js';
+import type { StarsEnvSetupOptions, StarsNitroConfig, StarsViteConfig } from './config.js';
 
 type HookResult = void | Promise<void>;
 
@@ -13,6 +13,13 @@ export interface PrepareProjectResult {
 	readonly dts: string | null;
 	readonly status: 'written' | 'up-to-date' | 'outdated' | null;
 }
+
+/**
+ * The `Nitro` instance of a build. This package does not depend on Nitro, so the type is left open: annotate the
+ * parameter with `Nitro` from `nitro/types` to have it checked.
+ */
+// oxlint-disable-next-line typescript/no-explicit-any
+export type StarsNitroInstance = any;
 
 /**
  * Lifecycle hooks of the `stars` CLI, registered through `hooks` in `stars.config` and run with
@@ -32,6 +39,12 @@ export interface StarsHooks {
 	'builder:created': (builder: Builder, config: ResolvedStarsConfig) => HookResult;
 	/** The options about to be handed to `tsdown.build()`. Mutate `options` to change them. */
 	'tsdown:options': (options: Record<string, unknown>, config: ResolvedStarsConfig) => HookResult;
+	/** The options Nitro is about to be created with. Mutate `options` to change them. Runs for each build. */
+	'nitro:config': (options: StarsNitroConfig, config: ResolvedStarsConfig) => HookResult;
+	/** Nitro was created and has not built yet. `nitro.options` is resolved: the preset of a detected host is in it. */
+	'nitro:init': (nitro: StarsNitroInstance, config: ResolvedStarsConfig) => HookResult;
+	/** The options about to be handed to Vite, by the Vite and the Nitro build. Mutate `options` to change them. */
+	'vite:extendConfig': (options: StarsViteConfig, config: ResolvedStarsConfig) => HookResult;
 	/** A build (or, in `stars dev`, a rebuild) starts. */
 	'build:before': (config: ResolvedStarsConfig) => HookResult;
 	/** A build (or rebuild) finished, successfully or not — see `outcome.ok`. */

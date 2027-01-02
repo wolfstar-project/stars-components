@@ -143,7 +143,7 @@ pnpm changeset                        # add a changeset (`pnpm changeset add --e
   `env.path` stays relative on purpose (resolved at runtime), so the build output is portable.
 - `hooks` in `stars.config` are CLI lifecycle hooks run with `hookable` (unjs): the catalogue is `StarsHooks` in
   `packages/schema/src/types/hooks.ts` (`config:resolved`, `env:options`, `prepare:*`, `builder:created`,
-  `tsdown:options`, `build:*`, `dev:*`), resolved and validated (`UNKNOWN_HOOK`) by `packages/schema/src/config/hooks.ts`
+  `tsdown:options`, `nitro:config`, `nitro:init`, `vite:extendConfig`, `build:*`, `dev:*`), resolved and validated (`UNKNOWN_HOOK`) by `packages/schema/src/config/hooks.ts`
   — not with `hookable`'s `flatHooks`, which splits arrays into `name:0` keys and drops non-functions silently — and
   run by `packages/cli/src/utils/hooks.ts` (`loadProject`, `applyEnvOptions`). They run in the CLI process only;
   `env:options` is how a hook changes what the bot receives. `@wolfstar/schema` only needs types for them, so it does

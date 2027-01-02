@@ -65,7 +65,10 @@ describe('stars.config hooks', () => {
 				'env:options',
 				'prepare:before',
 				'prepare:done',
-				'tsdown:options'
+				'nitro:config',
+				'nitro:init',
+				'tsdown:options',
+				'vite:extendConfig'
 			].sort()
 		);
 	});
