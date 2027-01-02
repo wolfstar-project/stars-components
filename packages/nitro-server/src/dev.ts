@@ -34,7 +34,7 @@ export async function createNitroServer(
 		context.importFromProject<NitroViteModule>(config.root, 'nitro/vite', 'Install it with `pnpm add -D nitro`.'),
 		context.importFromProject<NitroBuilderModule>(config.root, 'nitro/builder', 'Install it with `pnpm add -D nitro`.')
 	]);
-	const nitroConfig = createNitroConfig(config);
+	const nitroConfig = createNitroConfig(config, hooks);
 	nitroConfig.dev ??= true;
 	nitroConfig.builder ??= 'vite';
 	await hooks.configureNitro?.(nitroConfig);

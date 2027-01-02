@@ -13,6 +13,7 @@ describe('Nitro configuration', () => {
 			});
 			const config = createNitroConfig({
 				...f.config,
+				build: { ...f.config.build, outDir: '/deploy' },
 				experimental: {
 					...f.config.experimental,
 					nitro: { ...options, preset: 'node-server', rootDir: '/wrong', serverEntry: 'wrong', output: { dir: '/wrong' } }
@@ -21,7 +22,7 @@ describe('Nitro configuration', () => {
 			expect(config.routeRules).toEqual(options.routeRules);
 			expect(config.runtimeConfig).toEqual(options.runtimeConfig);
 			expect(config.rootDir).toBe(f.root);
-			expect(config.output?.dir).toBe(f.config.build.outDir);
+			expect(config.output?.dir).toBe('/deploy');
 			expect(config.serverEntry).toBe(NITRO_ENTRY_ID);
 			expect(config.virtual?.['#custom']).toBe('export default 1');
 		} finally {
