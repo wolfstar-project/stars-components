@@ -24,25 +24,24 @@ test('GIVEN no options THEN the Nitro options are unchanged', async () => {
 });
 
 describe('durableObject', () => {
-	test('GIVEN true THEN declares the binding and the migration, next to the ones of the project', async () => {
+	test('GIVEN true THEN declares the migration, and the binding next to the ones of the project', async () => {
 		const other = { name: 'COUNTER', class_name: 'Counter' };
 		const { cloudflare } = await configure(
 			{ durableObject: true },
-			{
-				cloudflare: {
-					wrangler: { name: 'bot', durable_objects: { bindings: [other] }, migrations: [{ tag: 'v1', new_sqlite_classes: ['Counter'] }] }
-				}
-			}
+			{ cloudflare: { wrangler: { name: 'bot', durable_objects: { bindings: [other] } } } }
 		);
 
 		expect(cloudflare?.wrangler).toEqual({
 			name: 'bot',
 			durable_objects: { bindings: [other, DURABLE_OBJECT] },
-			migrations: [
-				{ tag: 'stars-v1', new_sqlite_classes: ['$DurableObject'] },
-				{ tag: 'v1', new_sqlite_classes: ['Counter'] }
-			]
+			migrations: [{ tag: 'stars-v1', new_sqlite_classes: ['$DurableObject'] }]
 		});
+	});
+
+	test('GIVEN migrations of the project that do not create the class THEN asks for it, since only the project knows the order', async () => {
+		const wrangler = { migrations: [{ tag: 'v1', new_sqlite_classes: ['Counter'] }] };
+
+		await expect(configure({ durableObject: true }, { cloudflare: { wrangler } })).rejects.toThrow('nitro.cloudflare.wrangler.migrations');
 	});
 
 	test('GIVEN a project that declares them already THEN adds nothing', async () => {

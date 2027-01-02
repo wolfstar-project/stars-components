@@ -60,8 +60,11 @@ A Worker cannot use a connection that another request opened, and may stop what 
 Object has neither limit. The module declares the binding and the migration of the class Nitro exports. All requests go to
 one instance.
 
-If you already deployed a migration that creates `$DurableObject`, keep it in `nitro.cloudflare.wrangler.migrations`. The
-module then adds none.
+If `nitro.cloudflare.wrangler.migrations` has migrations of your own, one of them must create `$DurableObject`, and the
+module adds none. Cloudflare skips a migration that is placed before the last one it applied, so the order matters:
+
+- If you turn `durableObject` on for a Worker that has migrations, add `{ tag: 'stars-v1', new_sqlite_classes: ['$DurableObject'] }` last.
+- If you add your first migration to a Worker that has `durableObject`, put that same entry first.
 
 ### `hyperdrive`
 
