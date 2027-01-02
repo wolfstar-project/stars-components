@@ -8,16 +8,20 @@ import {
 	BUILD_TOOLS,
 	ENV_LOADERS,
 	FORMATTERS,
+	getPresetError,
+	isCloudflareBuild,
 	isNitroBuild,
 	LANGUAGES,
 	LINTERS,
 	PACKAGE_MANAGERS,
+	PRESETS,
 	resolveGatewayFeatures,
 	SHARDER_WITH_NITRO_ERROR,
 	type BuildTool,
 	type Formatter,
 	type Language,
-	type Linter
+	type Linter,
+	type Preset
 } from './tools/options.js';
 import {
 	detectPackageManager,
@@ -55,6 +59,7 @@ Options:
   --package-manager <pm>       npm | yarn | pnpm | bun (defaults to the detected one)
   --language <lang>            ts | js (default: ts)
   --build <tool>               tsc6 | tsc7 | tsdown | vite | vite-nitro — TypeScript only (default: tsdown)
+  --preset <preset>            node-server | cloudflare-module — where the Nitro build runs; selects --build vite-nitro (default: node-server)
   --lint <linter>              none | eslint | oxlint (default: oxlint)
   --format <formatter>         none | prettier | oxfmt (default: oxfmt)
   --port <number>              HTTP port (default: 3000)
@@ -88,7 +93,7 @@ function parseEnum<T extends string>(value: string | undefined, allowed: readonl
 async function main(): Promise<void> {
 	const argv = mri(process.argv.slice(2), {
 		boolean: ['overwrite', 'ignore', 'help'],
-		string: ['package-manager', 'language', 'build', 'lint', 'format', 'port', 'env'],
+		string: ['package-manager', 'language', 'build', 'preset', 'lint', 'format', 'port', 'env'],
 		alias: { h: 'help', i: 'interactive' },
 		default: { install: true }
 	});
@@ -106,6 +111,7 @@ async function main(): Promise<void> {
 	const cliPackageManager = parseEnum(argv['package-manager'] as string | undefined, PACKAGE_MANAGERS, '--package-manager');
 	const cliLanguage = parseEnum(argv['language'] as string | undefined, LANGUAGES, '--language');
 	const cliBuild = parseEnum(argv['build'] as string | undefined, BUILD_TOOLS, '--build');
+	const cliPreset = parseEnum(argv['preset'] as string | undefined, PRESETS, '--preset');
 	const cliLint = parseEnum(argv['lint'] as string | undefined, LINTERS, '--lint');
 	const cliFormat = parseEnum(argv['format'] as string | undefined, FORMATTERS, '--format');
 	const cliPort = argv['port'] as string | undefined;
@@ -268,6 +274,7 @@ async function main(): Promise<void> {
 
 	// ── Build tool (TypeScript only) ──────────────────────────────────────────
 	// For JavaScript there is no compile step; buildTool is carried but unused.
+	const defaultBuildTool: BuildTool = cliPreset === undefined ? 'tsdown' : 'vite-nitro';
 	let buildTool: BuildTool = 'tsdown';
 
 	if (cliBuild !== undefined && language === 'js') {
@@ -276,7 +283,7 @@ async function main(): Promise<void> {
 
 	if (language === 'ts') {
 		if (nonInteractive) {
-			buildTool = cliBuild ?? 'tsdown';
+			buildTool = cliBuild ?? defaultBuildTool;
 		} else {
 			const buildResult = await select({
 				message: 'Which build tool would you like to use?',
@@ -287,7 +294,7 @@ async function main(): Promise<void> {
 					{ value: 'vite', label: 'Vite (experimental)' },
 					{ value: 'vite-nitro', label: 'Vite + Nitro (experimental)' }
 				],
-				initialValue: 'tsdown'
+				initialValue: defaultBuildTool
 			});
 			if (isCancel(buildResult)) {
 				cancel('Operation cancelled.');
@@ -295,6 +302,25 @@ async function main(): Promise<void> {
 			}
 			buildTool = buildResult as BuildTool;
 		}
+	}
+
+	// ── Nitro preset ──────────────────────────────────────────────────────────
+	let preset: Preset | undefined = cliPreset;
+
+	if (!nonInteractive && language === 'ts' && isNitroBuild(buildTool)) {
+		const presetResult = await select({
+			message: 'Where will the bot run?',
+			options: [
+				{ value: 'node-server', label: 'A Node.js server' },
+				{ value: 'cloudflare-module', label: 'Cloudflare Workers' }
+			],
+			initialValue: cliPreset ?? 'node-server'
+		});
+		if (isCancel(presetResult)) {
+			cancel('Operation cancelled.');
+			process.exit(0);
+		}
+		preset = presetResult as Preset;
 	}
 
 	// ── Linter ────────────────────────────────────────────────────────────────
@@ -355,6 +381,8 @@ async function main(): Promise<void> {
 
 	// Nitro serves the client the entry hands to `listen()`, which the sharder's manager process never has.
 	const nitro = language === 'ts' && isNitroBuild(buildTool);
+	// A Worker stops between two requests, so it cannot hold the gateway connection.
+	const cloudflare = isCloudflareBuild({ language, buildTool, preset });
 
 	if (nonInteractive) {
 		wantsI18n = cliI18n ?? false;
@@ -375,8 +403,12 @@ async function main(): Promise<void> {
 				{ value: 'subcommands', label: 'Subcommands example command' },
 				{ value: 'subcommands-advanced', label: 'Subcommands example command (with groups)' },
 				{ value: 'testing', label: 'Testing setup (vitest)' },
-				{ value: 'gateway', label: 'Gateway events (@wolfstar/plugin-gateway)' },
-				{ value: 'cache', label: 'Gateway entity cache (@wolfstar/plugin-cache)' },
+				...(cloudflare
+					? []
+					: [
+							{ value: 'gateway', label: 'Gateway events (@wolfstar/plugin-gateway)' },
+							{ value: 'cache', label: 'Gateway entity cache (@wolfstar/plugin-cache)' }
+						]),
 				...(nitro ? [] : [{ value: 'sharder', label: 'Gateway sharding across cluster workers (@wolfstar/plugin-sharder)' }]),
 				{ value: 'tunnel', label: 'Dev tunnel (a cloudflared quick tunnel, so Discord reaches the bot while developing)' },
 				{ value: 'varlock', label: 'Environment schema (varlock: a validated, typed .env.schema)' }
@@ -418,6 +450,17 @@ async function main(): Promise<void> {
 	if (wantsSubcommands && wantsSubcommandsAdvanced) {
 		log.warn('Both --subcommands and --subcommands-advanced were selected; using the advanced example (with groups).');
 		wantsSubcommands = false;
+	}
+
+	const presetError = getPresetError({
+		language,
+		buildTool,
+		preset,
+		features: { gateway: wantsGateway, cache: wantsCache, redis: wantsRedis, sharder: wantsSharder }
+	});
+	if (presetError !== undefined) {
+		cancel(presetError);
+		process.exit(1);
 	}
 
 	if (wantsSharder && nitro) {
@@ -474,6 +517,7 @@ async function main(): Promise<void> {
 		varlock: usesVarlock,
 		language,
 		buildTool,
+		preset,
 		linter,
 		formatter
 	});
@@ -498,6 +542,7 @@ async function main(): Promise<void> {
 			sharder: wantsSharder,
 			varlock: wantsVarlock,
 			buildTool,
+			preset,
 			tunnel: wantsTunnel,
 			autoEnv: true,
 			compatibilityVersion: GENERATED_COMPATIBILITY_VERSION
@@ -523,6 +568,7 @@ async function main(): Promise<void> {
 		packageManager,
 		language,
 		buildTool,
+		preset,
 		linter,
 		formatter,
 		versions
@@ -572,6 +618,7 @@ async function main(): Promise<void> {
 
 	const extraNotes: string[] = [];
 	if (wantsI18n) extraNotes.push(`  After editing locale files, regenerate i18next types with: ${getRunScript(packageManager, 'generate:i18n')}`);
+	if (cloudflare) extraNotes.push(`  Deploy to Cloudflare Workers with: ${getRunScript(packageManager, 'deploy')}`);
 	if (wantsRedis) extraNotes.push('  Start a local Redis server with: docker compose up -d');
 	if (wantsTesting) extraNotes.push(`  Run the test suite with: ${getRunScript(packageManager, 'test')}`);
 	if (wantsVarlock) extraNotes.push('  The environment is described in .env.schema (varlock); the values stay in .env');

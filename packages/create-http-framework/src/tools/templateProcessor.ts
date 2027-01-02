@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeFile } from './fileSystem.js';
-import { isNitroBuild, isViteBuild, type BuildTool, type Language } from './options.js';
+import { isCloudflareBuild, isNitroBuild, isViteBuild, type BuildTool, type Language, type Preset } from './options.js';
 
 const templateDir = join(fileURLToPath(import.meta.url), '../..', 'template');
 const baseDir = join(templateDir, 'base');
@@ -77,6 +77,8 @@ export interface TemplateContext {
 	varlock?: boolean;
 	/** Only meaningful when `language === 'ts'`. */
 	buildTool: BuildTool;
+	/** The Nitro preset the project was generated for. Optional: older manifests lack it. */
+	preset?: Preset;
 	/** Whether `stars dev` opens a public tunnel (`dev.tunnel` in `stars.config`). Optional: older manifests lack it. */
 	tunnel?: boolean;
 	/**
@@ -92,7 +94,7 @@ export interface TemplateContext {
 	compatibilityVersion?: number;
 }
 
-/** A command the bundled builds (Vite, Nitro) import and load explicitly, since there is no `commands` directory to scan. */
+/** A command a Vite build imports and loads explicitly, since there is no `commands` directory to scan. */
 interface CommandImport {
 	className: string;
 	file: string;
@@ -106,6 +108,7 @@ function toRenderContext(context: TemplateContext): TemplateContext & {
 	typescript: boolean;
 	vite: boolean;
 	nitro: boolean;
+	cloudflare: boolean;
 	autoImports: boolean;
 	registersEnv: boolean;
 	typecheckScript: boolean;
@@ -119,10 +122,12 @@ function toRenderContext(context: TemplateContext): TemplateContext & {
 	return {
 		...context,
 		typescript,
-		vite: typescript && isViteBuild(context.buildTool),
+		// Nitro finds the pieces by itself, so only a plain Vite project loads them from its entry.
+		vite: typescript && context.buildTool === 'vite',
 		nitro: typescript && isNitroBuild(context.buildTool),
-		// Auto imports only run through tsdown's pipeline: `tsc`, Vite and JavaScript projects import by hand.
-		autoImports: typescript && context.buildTool === 'tsdown',
+		cloudflare: isCloudflareBuild(context),
+		// Auto imports run through the bundlers: `tsc` and JavaScript projects import by hand.
+		autoImports: typescript && (context.buildTool === 'tsdown' || isViteBuild(context.buildTool)),
 		// `stars` registers `env` in the entry of tsdown and Vite builds; Nitro leaves it off by default, and `tsc` or
 		// a JavaScript entry never pass through the transform, so those keep loading the environment themselves.
 		registersEnv: Boolean(context.autoEnv) && typescript && (context.buildTool === 'tsdown' || context.buildTool === 'vite'),

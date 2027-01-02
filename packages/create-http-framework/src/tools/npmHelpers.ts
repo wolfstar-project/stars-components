@@ -1,4 +1,13 @@
-import { isNitroBuild, TYPESCRIPT_RC_VERSION, type BuildTool, type Formatter, type Language, type Linter } from './options.js';
+import {
+	isCloudflareBuild,
+	isNitroBuild,
+	TYPESCRIPT_RC_VERSION,
+	type BuildTool,
+	type Formatter,
+	type Language,
+	type Linter,
+	type Preset
+} from './options.js';
 
 async function fetchVersion(packageName: string): Promise<string> {
 	const response = await fetch(`https://registry.npmjs.org/${packageName}/latest`);
@@ -25,6 +34,8 @@ export interface VersionSelections {
 	varlock?: boolean;
 	language: Language;
 	buildTool: BuildTool;
+	/** Optional: the Nitro preset the project is generated for. */
+	preset?: Preset;
 	linter: Linter;
 	formatter: Formatter;
 }
@@ -40,12 +51,13 @@ export async function fetchDependencyVersions(selections: VersionSelections): Pr
 		'@sapphire/pieces',
 		'discord-api-types',
 		'@wolfstar/env-utilities',
-		'@wolfstar/start-banner',
-		'gradient-string',
 		// Backs the dev/build scripts for every project kind.
 		'@wolfstar/cli'
 	]);
 
+	// The entry of a Worker prints no banner.
+	if (isCloudflareBuild(selections)) names.add('wrangler');
+	else names.add('@wolfstar/start-banner').add('gradient-string');
 	if (selections.i18n) names.add('@wolfstar/plugin-i18next').add('@wolfstar/i18next-type-generator');
 	if (selections.testing) names.add('vitest').add('@wolfstar/http-framework-test-utils');
 	if (selections.gateway) names.add('@wolfstar/plugin-gateway');

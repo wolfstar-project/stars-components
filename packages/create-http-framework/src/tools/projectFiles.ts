@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFile } from './fileSystem.js';
 import type { DependencyVersions } from './npmHelpers.js';
-import { isNitroBuild, isViteBuild, type BuildTool, type Formatter, type Language, type Linter } from './options.js';
+import { isCloudflareBuild, isNitroBuild, isViteBuild, type BuildTool, type Formatter, type Language, type Linter, type Preset } from './options.js';
 import type { PackageManager } from './packageManager.js';
 
 export interface ProjectContext {
@@ -37,6 +37,8 @@ export interface ProjectContext {
 	language: Language;
 	/** Only meaningful when `language === 'ts'`. */
 	buildTool: BuildTool;
+	/** The Nitro preset of a `vite-nitro` project. Without one it is a Node server. */
+	preset?: Preset;
 	linter: Linter;
 	formatter: Formatter;
 	versions: DependencyVersions;
@@ -76,6 +78,9 @@ function entryFile(ctx: ProjectContext): string {
 	return isNitroBuild(ctx.buildTool) ? '.output/server/index.mjs' : 'dist/main.js';
 }
 
+/** The Wrangler configuration Nitro writes next to the Worker it builds. */
+const WRANGLER_CONFIG = '.output/server/wrangler.json';
+
 export function buildScripts(ctx: ProjectContext): Record<string, string> {
 	// `stars dev` / `stars build` (from @wolfstar/cli) read stars.config.* and drive the build tool chosen below, so
 	// the scripts are the same for every language and build tool.
@@ -85,7 +90,12 @@ export function buildScripts(ctx: ProjectContext): Record<string, string> {
 		...(ctx.language === 'js' ? {} : { build: 'stars build' }),
 		// A root `tsconfig.json` that only references the generated projects checks nothing on its own.
 		...(splitsTsconfig(ctx) ? { typecheck: 'stars typecheck' } : {}),
-		start: `node ${entryFile(ctx)}`
+		...(isCloudflareBuild(ctx)
+			? {
+					preview: `wrangler dev -c ${WRANGLER_CONFIG} --env-file .env`,
+					deploy: `stars build && wrangler deploy -c ${WRANGLER_CONFIG}`
+				}
+			: { start: `node ${entryFile(ctx)}` })
 	};
 
 	if (ctx.linter === 'oxlint') {
@@ -116,10 +126,13 @@ export function buildDependencies(ctx: ProjectContext): Record<string, string> {
 		'@wolfstar/http-framework': caret(v['@wolfstar/http-framework']!),
 		'@sapphire/pieces': caret(v['@sapphire/pieces']!),
 		'discord-api-types': caret(v['discord-api-types']!),
-		'@wolfstar/env-utilities': caret(v['@wolfstar/env-utilities']!),
-		'@wolfstar/start-banner': caret(v['@wolfstar/start-banner']!),
-		'gradient-string': caret(v['gradient-string']!)
+		'@wolfstar/env-utilities': caret(v['@wolfstar/env-utilities']!)
 	};
+	// The entry of a Worker prints no banner.
+	if (!isCloudflareBuild(ctx)) {
+		dependencies['@wolfstar/start-banner'] = caret(v['@wolfstar/start-banner']!);
+		dependencies['gradient-string'] = caret(v['gradient-string']!);
+	}
 	if (ctx.i18n) dependencies['@wolfstar/plugin-i18next'] = caret(v['@wolfstar/plugin-i18next']!);
 	if (ctx.gateway) dependencies['@wolfstar/plugin-gateway'] = caret(v['@wolfstar/plugin-gateway']!);
 	if (ctx.cache) dependencies['@wolfstar/plugin-cache'] = caret(v['@wolfstar/plugin-cache']!);
@@ -154,6 +167,7 @@ export function buildDevDependencies(ctx: ProjectContext): Record<string, string
 				dev['typescript'] = caret(v['typescript']!);
 				// Nitro v3 is a beta prerelease — pin exactly rather than with a caret range.
 				if (isNitroBuild(ctx.buildTool)) dev['nitro'] = v['nitro']!;
+				if (isCloudflareBuild(ctx)) dev['wrangler'] = caret(v['wrangler']!);
 				break;
 		}
 	}
@@ -332,9 +346,10 @@ function writeStarsConfig(targetDir: string, ctx: ProjectContext): void {
 	const parts = usesTsc ? ["build: { tool: 'tsc' }", 'env: false'] : isJs ? ['env: false'] : [];
 	if (ctx.varlockLoader && registersEnvFromConfig(ctx)) parts.push("env: { loader: 'varlock' }");
 	if (!isJs && isViteBuild(ctx.buildTool)) {
-		// Nitro v3 is itself a Vite plugin, so `enableNitro` also needs `enableVite`.
-		const nitro = isNitroBuild(ctx.buildTool) ? ", enableNitro: true, nitro: { preset: 'node-server' }" : '';
-		parts.push("build: { tool: 'vite' }", `experimental: { enableVite: true${nitro} }`);
+		if (isCloudflareBuild(ctx)) parts.push("nitro: { preset: 'cloudflare-module' }");
+		// With no preset, a build is a Node server, or what the hosting platform it runs on needs.
+		else if (isNitroBuild(ctx.buildTool)) parts.push('nitro: {}');
+		else parts.push("build: { tool: 'vite' }", 'experimental: { enableVite: true }');
 	}
 	// A cloudflared quick tunnel, so Discord reaches the bot on the developer's machine.
 	if (ctx.tunnel) parts.push('dev: { tunnel: true }');

@@ -16,6 +16,15 @@ export function isNitroBuild(buildTool: BuildTool): boolean {
 	return buildTool === 'vite-nitro';
 }
 
+/** The Nitro presets a project can be generated for. Another one is a change of `nitro.preset` in `stars.config.ts`. */
+export const PRESETS = ['node-server', 'cloudflare-module'] as const;
+export type Preset = (typeof PRESETS)[number];
+
+/** Whether the project is generated to run on Cloudflare Workers, whose preset only a Nitro build has. */
+export function isCloudflareBuild(selections: { language: Language; buildTool: BuildTool; preset?: Preset }): boolean {
+	return selections.language === 'ts' && isNitroBuild(selections.buildTool) && selections.preset === 'cloudflare-module';
+}
+
 /** Optional plugins layered on top of the plain HTTP bot. */
 export interface GatewayFeatures {
 	gateway: boolean;
@@ -47,6 +56,27 @@ export function resolveGatewayFeatures(features: GatewayFeatures): { features: G
 /** Nitro serves the client the entry hands to `listen()`, which the sharder's manager process never has. */
 export const SHARDER_WITH_NITRO_ERROR =
 	'--sharder cannot be combined with --build vite-nitro: Nitro needs a client to forward requests to in every process.';
+
+/**
+ * Why `--preset` does not fit the other selections, or `undefined` when it does. A Worker stops between two requests, so
+ * it holds neither the gateway connection nor what depends on it.
+ */
+export function getPresetError(selections: {
+	language: Language;
+	buildTool: BuildTool;
+	preset?: Preset;
+	features: GatewayFeatures;
+}): string | undefined {
+	if (selections.preset === undefined) return undefined;
+	if (selections.language !== 'ts' || !isNitroBuild(selections.buildTool)) {
+		return '--preset needs a TypeScript project built with Nitro: leave --build out, or use --build vite-nitro.';
+	}
+	if (selections.preset !== 'cloudflare-module') return undefined;
+
+	const unsupported = (['gateway', 'cache', 'redis', 'sharder'] as const).filter((feature) => selections.features[feature]);
+	if (unsupported.length === 0) return undefined;
+	return `${unsupported.map((feature) => `--${feature}`).join(', ')} cannot be combined with --preset cloudflare-module: the gateway connection needs a process that stays alive.`;
+}
 
 export const LINTERS = ['none', 'eslint', 'oxlint'] as const;
 export type Linter = (typeof LINTERS)[number];

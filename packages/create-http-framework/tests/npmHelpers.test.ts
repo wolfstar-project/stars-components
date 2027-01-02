@@ -159,6 +159,15 @@ describe('fetchDependencyVersions', () => {
 		expect(requestedPackageNames(fetchMock)).toStrictEqual(expect.arrayContaining(['vite', 'nitro', 'typescript']));
 	});
 
+	test('GIVEN the Cloudflare preset THEN requests wrangler, and not the banner', async () => {
+		await fetchDependencyVersions(makeSelections({ buildTool: 'vite-nitro', preset: 'cloudflare-module' }));
+
+		const names = requestedPackageNames(fetchMock);
+		expect(names).toContain('wrangler');
+		expect(names).not.toContain('@wolfstar/start-banner');
+		expect(names).not.toContain('gradient-string');
+	});
+
 	test('GIVEN a JavaScript project with vite-nitro selected THEN requests neither vite nor nitro', async () => {
 		await fetchDependencyVersions(makeSelections({ language: 'js', buildTool: 'vite-nitro' }));
 

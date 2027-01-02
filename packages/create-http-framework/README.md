@@ -39,6 +39,7 @@ The CLI will guide you through the following prompts:
 - **Package manager** — npm, yarn, pnpm, or bun
 - **Language** — TypeScript or JavaScript
 - **Build tool** — tsdown, Vite, Vite + Nitro, TypeScript 6, or the TypeScript 7 release candidate (Vite and Vite + Nitro are experimental)
+- **Where the bot runs** (Vite + Nitro only) — a Node.js server, or Cloudflare Workers
 - **Linter and formatter** — Oxlint / ESLint and Oxfmt / Prettier
 - **Port** — the port the HTTP server will listen on (default: `3000`)
 - **Optional features** (multiselect) —
@@ -60,6 +61,7 @@ The CLI will guide you through the following prompts:
 | `--package-manager <pm>`             |       | Choose npm, yarn, pnpm, or bun                                              |
 | `--language <lang>`                  |       | Choose TypeScript (`ts`) or JavaScript (`js`)                               |
 | `--build <tool>`                     |       | Choose `tsc6`, `tsc7`, `tsdown`, `vite`, or `vite-nitro` for TypeScript     |
+| `--preset <preset>`                  |       | Choose `node-server` or `cloudflare-module`; selects `--build vite-nitro`   |
 | `--lint <linter>`                    |       | Choose `none`, `eslint`, or `oxlint`                                        |
 | `--format <formatter>`               |       | Choose `none`, `prettier`, or `oxfmt`                                       |
 | `--port <number>`                    |       | Set the HTTP port (default: `3000`)                                         |
@@ -129,6 +131,21 @@ my-discord-bot/
 - `AGENTS.md` and `llms.txt` are always generated and only describe the features the project was created with. When one already exists and is not this generator's own unedited output (you wrote it, or edited it), a rerun leaves it as it is and says so.
 - With a linter, the generated configuration (`.oxlintrc.json` or `eslint.config.mjs`) enables the rules of [`@wolfstar/eslint-plugin-http-framework`](../eslint-plugin-http-framework): decorator order, raw Discord fetches, dynamic translation keys and the other mistakes TypeScript cannot catch.
 - `--tunnel` (or the **Dev tunnel** feature in the prompt) writes `dev: { tunnel: true }` to `stars.config`, so `stars dev` opens a cloudflared quick tunnel and Discord reaches the bot on your machine. Without it, press `t` in `stars dev` to open one on demand.
+
+### Cloudflare Workers
+
+`--preset cloudflare-module` generates a bot for [Cloudflare Workers](https://developers.cloudflare.com/workers/):
+
+```bash
+pnpm create @wolfstar/http-framework my-discord-bot --preset cloudflare-module
+```
+
+- `npm run dev` runs the bot on Node.js, as in any other project.
+- `npm run preview` runs the built Worker on your machine.
+- `npm run deploy` builds the bot and uploads it with Wrangler.
+
+The entry is the same one a Node.js server gets, so you can change `nitro.preset` in `stars.config.ts` later. The gateway,
+the cache and the sharder need a process that stays alive, and cannot be combined with this preset.
 
 ### varlock
 

@@ -1,8 +1,3 @@
-{{#if nitro}}
-{{#if i18n}}
-import { existsSync } from 'node:fs';
-{{/if}}
-{{/if}}
 {{#if i18n}}
 import i18nPlugin from '@wolfstar/plugin-i18next/plugin';
 {{/if}}
@@ -23,21 +18,12 @@ import { {{className}} } from './commands/{{file}}.js';
 {{/if}}
 
 await setup();
-{{#if nitro}}
-{{#if i18n}}
-
-// Nitro bundles this file into `.output/server`, next to the `.output/locales` copy `stars build` makes; in development
-// it runs from `src`, where the locales sit beside it.
-const bundledLocales = new URL('../locales', import.meta.url);
-const localesDirectory = existsSync(bundledLocales) ? bundledLocales.pathname : new URL('locales', import.meta.url).pathname;
-{{/if}}
-{{/if}}
 
 const client = new GatewayClient({
 {{#if i18n}}
 	plugins: [i18nPlugin()],
 	i18n: {
-		defaultLanguageDirectory: {{#if nitro}}localesDirectory{{else}}new URL('locales', import.meta.url).pathname{{/if}},
+		defaultLanguageDirectory: new URL('locales', import.meta.url).pathname,
 		defaultName: 'en-US'
 	},
 {{/if}}
@@ -53,7 +39,7 @@ const client = new GatewayClient({
 client.on('error', (error) => container.logger.error(error));
 {{#if vite}}
 
-// The pieces are loaded explicitly, so the same code runs from a bundle with no `commands` directory to scan (Nitro).
+// The pieces are loaded explicitly, so the same code runs from a bundle with no `commands` directory to scan.
 {{#each commands}}
 await container.stores.loadPiece({ name: '{{file}}', piece: {{className}}, store: 'commands' });
 {{/each}}

@@ -39,7 +39,8 @@ const versions: ProjectContext['versions'] = {
 	'@wolfstar/plugin-sharder': '1.0.0',
 	ioredis: '1.0.0',
 	vite: '1.0.0',
-	nitro: '3.0.0-beta'
+	nitro: '3.0.0-beta',
+	wrangler: '4.0.0'
 };
 
 function makeContext(overrides: Partial<ProjectContext> = {}): ProjectContext {
@@ -380,6 +381,19 @@ describe('vite build tools', () => {
 		expect(parsed.devDependencies).toHaveProperty('nitro', '3.0.0-beta');
 	});
 
+	test('GIVEN the Cloudflare preset THEN deploys with Wrangler, and has no start script nor banner', () => {
+		const parsed = JSON.parse(packageJson(makeContext({ buildTool: 'vite-nitro', preset: 'cloudflare-module' })));
+
+		expect(parsed.scripts).toMatchObject({
+			preview: 'wrangler dev -c .output/server/wrangler.json --env-file .env',
+			deploy: 'stars build && wrangler deploy -c .output/server/wrangler.json'
+		});
+		expect(parsed.scripts).not.toHaveProperty('start');
+		expect(parsed.devDependencies).toHaveProperty('wrangler', '^4.0.0');
+		expect(parsed.dependencies).not.toHaveProperty('@wolfstar/start-banner');
+		expect(parsed.dependencies).not.toHaveProperty('gradient-string');
+	});
+
 	test('GIVEN a JavaScript project THEN vite-nitro changes nothing', () => {
 		const parsed = JSON.parse(packageJson(makeContext({ language: 'js', buildTool: 'vite-nitro' })));
 
@@ -412,15 +426,17 @@ describe('vite build tools', () => {
 			expect(tsconfig.references).toEqual([{ path: './.stars/tsconfig.app.json' }, { path: './.stars/tsconfig.node.json' }]);
 		});
 
-		test('GIVEN vite-nitro THEN stars.config.ts also enables Nitro, which needs Vite, with the node-server preset', async () => {
+		test('GIVEN vite-nitro THEN stars.config.ts selects Nitro and leaves the preset to the host', async () => {
 			writeProjectFiles(target, makeContext({ buildTool: 'vite-nitro' }));
 
-			const config = await readFile(join(target, 'stars.config.ts'), 'utf-8');
-			expect(config).toContain('enableVite: true');
-			expect(config).toContain('enableNitro: true');
-			expect(config).toContain("preset: 'node-server'");
 			// Automatic `env` registration is off with Nitro by default, so `env` needs no mention.
-			expect(config).not.toContain('env:');
+			expect(await readFile(join(target, 'stars.config.ts'), 'utf-8')).toContain('defineConfig({ nitro: {} })');
+		});
+
+		test('GIVEN the Cloudflare preset THEN stars.config.ts has it', async () => {
+			writeProjectFiles(target, makeContext({ buildTool: 'vite-nitro', preset: 'cloudflare-module' }));
+
+			expect(await readFile(join(target, 'stars.config.ts'), 'utf-8')).toContain("defineConfig({ nitro: { preset: 'cloudflare-module' } })");
 		});
 
 		test('GIVEN JavaScript THEN a vite selection never reaches stars.config.js', async () => {

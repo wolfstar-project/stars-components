@@ -2,6 +2,10 @@ node_modules/
 dist/
 .output/
 .stars/
+{{#if cloudflare}}
+.wrangler/
+.dev.vars
+{{/if}}
 .env
 *.js.map
 .create-http-framework.json
