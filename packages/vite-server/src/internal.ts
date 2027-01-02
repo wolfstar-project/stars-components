@@ -11,4 +11,4 @@ export {
 } from './plugins.js';
 export type { ModulesModuleSourceOptions } from './plugins.js';
 export { createBuildLogger } from './logger.js';
-export { autoImportsPlugin, listSources, SOURCE_EXTENSIONS, toArray, type ViteModule, type ViteHooks } from './config.js';
+export { autoImportsPlugin, copyOptions, listSources, SOURCE_EXTENSIONS, toArray, type ViteModule, type ViteHooks } from './config.js';
