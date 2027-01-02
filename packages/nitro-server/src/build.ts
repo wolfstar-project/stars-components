@@ -34,7 +34,8 @@ export class NitroBuilder extends ServerBuilder {
 		if (!output) return;
 		// A preset of a host that runs functions has no such entry, only a directory to deploy:
 		const entry = join(output.dir, 'server', 'index.mjs');
-		return existsSync(entry) ? entry : output.dir;
+		// Nitro ends the directory of some presets with a slash:
+		return existsSync(entry) ? entry : resolve(output.dir);
 	}
 	protected async startWatching(): Promise<void> {
 		const { watch } = await import('chokidar');

@@ -481,7 +481,8 @@ export type StarsExperimentalConfig =
 			 * instance, already `load()`ed rather than `listen()`ed — `stars build`/`stars dev` own the socket) in a
 			 * call to `Client#fetch` — no per-preset adapter to maintain.
 			 *
-			 * Output goes to `.output/` (Nitro's own convention) instead of `build.outDir`. `stars dev` rebuilds and
+			 * Output goes to `.output/` (Nitro's own convention) unless `build.outDir` is set or the preset has a
+			 * directory of its own, such as `.vercel/output`. `stars dev` rebuilds and
 			 * restarts on every change, the same as the other build tools.
 			 */
 			enableNitro: true;
