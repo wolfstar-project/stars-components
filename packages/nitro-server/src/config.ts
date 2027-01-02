@@ -242,6 +242,10 @@ async function listLocales(directory: string): Promise<string[]> {
  * The host carries the pieces of the project too (`#stars/nitro-pieces`), which `client.load()` loads when it is given no
  * directory, and its translations (`#stars/nitro-locales`), which `getBundledLocales()` gives to an i18n plugin.
  *
+ * Started by `stars commands` or `stars codegen` (`STARS_COMMANDS_DUMP`), it reports the commands of the client over IPC
+ * and exits before anything listens. The bridge those preload into a bot cannot: this build has its own copy of the
+ * framework.
+ *
  * The project's entry is imported dynamically: a static import is evaluated before the host is registered.
  *
  * On `node:http`, `SIGINT` and `SIGTERM` end the process unless the project handles them. Nitro's `node-server` handles
@@ -284,12 +288,20 @@ export function createNitroEntry(
 		'};',
 		'const listenersBefore = new Map();',
 		'if (proc) for (const signal of Object.keys(exitSignals)) listenersBefore.set(signal, new Set(proc.listeners(signal)));',
+		'const isReport = proc?.env.STARS_COMMANDS_DUMP === "1" && typeof proc.send === "function";',
+		'const reportCommands = async (client) => {',
+		'	const { registry } = client;',
+		'	const commands = { global: registry.getLoadedGlobalCommands(), guilds: Object.fromEntries(registry.getLoadedGuildCommands()) };',
+		'	proc.send({ source: "stars:bridge", type: "commands", ...commands }, () => proc.exit(0));',
+		'	await new Promise(() => {});',
+		'};',
 		'const host = {',
 		'	client: null,',
 		'	postPath: undefined,',
 		'	pieces: { root: "/stars-pieces", modules: pieces },',
 		`	locales: async () => (await import(${JSON.stringify(NITRO_LOCALES_ID)})).default,`,
 		'	adopt(client, options) {',
+		'		if (isReport) return reportCommands(client);',
 		'		host.client = client;',
 		'		host.postPath = options.postPath;',
 		'		const env = globalThis.process?.env;',
@@ -305,6 +317,7 @@ export function createNitroEntry(
 		'const serve = (client, request) => (host.client === null ? client.fetch(request) : client.fetch(request, { postPath: host.postPath }));',
 		'const adopted = async (client) => {',
 		'	if (typeof client?.fetch !== "function") throw new TypeError("The Stars Nitro entry must call client.listen(), or default-export an object with fetch(request) or a function that returns one.");',
+		'	if (isReport) await reportCommands(client);',
 		'	if (host.client === null && typeof client.afterListen === "function") await client.afterListen();',
 		'	return client;',
 		'};',
