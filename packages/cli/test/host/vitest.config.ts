@@ -13,7 +13,8 @@ export default defineProject({
 			{ find: '@wolfstar/vite-server/internal', replacement: source('vite-server/src/internal.ts') },
 			{ find: '@wolfstar/vite-server', replacement: source('vite-server/src/index.ts') },
 			{ find: '@wolfstar/nitro-server', replacement: source('nitro-server/src/index.ts') },
-			{ find: '@wolfstar/schema', replacement: source('schema/src/index.ts') }
+			{ find: '@wolfstar/schema', replacement: source('schema/src/index.ts') },
+			{ find: '@wolfstar/http-framework/auto-imports', replacement: source('http-framework/src/auto-imports.ts') }
 		]
 	},
 	oxc: { target: 'es2022' },
